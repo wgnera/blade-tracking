@@ -8,7 +8,8 @@ SIDE_COLORS = {"left": "deepskyblue", "right": "orange"}
 
 
 def point_colors_for_groups(point_group_ids):
-    palette = np.array([plt.get_cmap("Blues")(0.65), plt.get_cmap("Oranges")(0.65)])
+    palette = np.array([plt.get_cmap("Blues")(0.65), plt.get_cmap("Oranges")(0.65),
+                        plt.get_cmap("Greens")(0.65)])
     return palette[point_group_ids]
 
 
@@ -102,8 +103,47 @@ def plot_queries(frames, selected_boxes, pca_results, query_array, point_group_i
     plt.show()
 
 
+def plot_reference_queries(frames, selected_boxes, reference_result, query_array,
+                           point_group_ids, point_colors, reference_group_id=2):
+    """Show the reference ROI/features with the initial blade query locations."""
+    query_frame = reference_result["query_frame"]
+    x1, y1, x2, y2 = reference_result["roi_xyxy"]
+    fig, axes = plt.subplots(1, 2, figsize=(16, 6))
+    for ax, zoom in zip(axes, (False, True)):
+        ax.imshow(frames[query_frame])
+        for selection in selected_boxes:
+            bx1, by1, bx2, by2 = selection["bbox_xyxy"]
+            ax.add_patch(Rectangle((bx1, by1), bx2-bx1, by2-by1, fill=False,
+                                   edgecolor=SIDE_COLORS[selection["side"]], linewidth=1.5,
+                                   linestyle="--"))
+        ax.add_patch(Rectangle((x1, y1), x2-x1, y2-y1, fill=False,
+                               edgecolor="lime", linewidth=2))
+        for group_id in np.unique(point_group_ids):
+            ids = np.flatnonzero(point_group_ids == group_id)
+            xy = query_array[ids, 1:]
+            if group_id == reference_group_id:
+                ax.scatter(xy[:, 0], xy[:, 1], c="lime", marker="+", s=55,
+                           linewidths=1.5, label="SIFT reference")
+            else:
+                label = "left blade" if group_id == 0 else "right blade"
+                ax.scatter(xy[:, 0], xy[:, 1], facecolors="none",
+                           edgecolors=point_colors[ids], s=40, label=label)
+        if zoom:
+            pad = max(10, 0.15 * max(x2-x1, y2-y1))
+            ax.set_xlim(max(0, x1-pad), min(frames.shape[2]-1, x2+pad))
+            ax.set_ylim(min(frames.shape[1]-1, y2+pad), max(0, y1-pad))
+        ax.set(title=f"Reference region and queries — source frame {query_frame}",
+               xlabel="x (pixels)", ylabel="y (pixels)")
+        if not zoom:
+            ax.legend(loc="best")
+    fig.suptitle("Blade query locations are shown at their selected query coordinates")
+    plt.tight_layout()
+    plt.show()
+
+
 def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
-                  selected_boxes, source_indices, inspect_frame):
+                  selected_boxes, source_indices, inspect_frame, group_names=None,
+                  group_query_frames=None):
     if not 0 <= inspect_frame < len(frames):
         raise ValueError("INSPECT_FRAME must be inside the loaded video.")
     fig, axes = plt.subplots(1, 2, figsize=(16, 6))
@@ -116,13 +156,21 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
     ax.scatter(xy[hidden, 0], xy[hidden, 1], c="red", marker="x", s=40)
     ax.set(xlim=(0, frames.shape[2]-1), ylim=(frames.shape[1]-1, 0),
            title=f"Tracking: source frame {source_indices[inspect_frame]}")
+    group_ids = np.unique(point_group_ids)
+    if group_names is None:
+        group_names = [selection["side"] for selection in selected_boxes]
+    if group_query_frames is None:
+        group_query_frames = {group_id: selection["query_frame"]
+                              for group_id, selection in enumerate(selected_boxes)}
     max_count = 0
-    for group_id, selection in enumerate(selected_boxes):
+    for group_id in group_ids:
         mask = point_group_ids == group_id
         color = point_colors[np.flatnonzero(mask)[0]]
         max_count = max(max_count, int(mask.sum()))
-        axes[1].plot(source_indices, visible[:, mask].sum(axis=1), color=color, label=selection["side"])
-        axes[1].axvline(selection["query_frame"], color=color, linestyle=":", label=f"{selection['side']} query")
+        name = group_names[group_id]
+        axes[1].plot(source_indices, visible[:, mask].sum(axis=1), color=color, label=name)
+        axes[1].axvline(group_query_frames[group_id], color=color, linestyle=":",
+                        label=f"{name} query")
     axes[1].axvline(source_indices[inspect_frame], color="red", linestyle="--")
     axes[1].set(xlabel="Source frame", ylabel="Visible query points", ylim=(0, max_count+1), title="Tracking visibility")
     axes[1].legend()

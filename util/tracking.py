@@ -162,7 +162,8 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
 
 
 def save_results(output_dir, *, query_array, selected_boxes, point_group_ids, tracks_xy,
-                 visible, source_indices, frames_shape, original_size, pca_results, metadata):
+                 visible, source_indices, frames_shape, original_size, pca_results, metadata,
+                 group_names=("left", "right")):
     """Save trajectories, query times, PCA evidence and JSON experiment settings."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -178,7 +179,7 @@ def save_results(output_dir, *, query_array, selected_boxes, point_group_ids, tr
     np.savez_compressed(
         output_dir / "blade_tracks.npz", queries=query_array,
         bbox_xyxy=np.array([c["bbox_xyxy"] for c in selected_boxes]),
-        point_group_ids=point_group_ids, group_names=np.array([c["side"] for c in selected_boxes]),
+        point_group_ids=point_group_ids, group_names=np.asarray(group_names),
         tracks_xy=tracks_xy, tracks_original_xy=(tracks_xy + 0.5) * scale - 0.5,
         visibility=visible, source_frame_indices=source_indices,
         pca_crop_xyxy=np.array([pca_results[c["side"]]["crop_xyxy"] for c in selected_boxes]),
