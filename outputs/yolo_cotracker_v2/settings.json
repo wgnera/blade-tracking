@@ -1,0 +1,1541 @@
+{
+  "video": "/moredata/emma/blade_tracking/blade-tracking/assets/Olympic_epee.mp4",
+  "yolo_weights": "/moredata/emma/blade_tracking/blade-tracking/co-tracker/yolo_inference/models/best.pt",
+  "cotracker_checkpoint": "cotracker3_offline pretrained via local torch.hub",
+  "approach_source": "Andris/tracking@ba0905f",
+  "selection_rule": "per_image_half_complete_first_then_confidence",
+  "search_start_frame": 0,
+  "max_search_frames": 30,
+  "yolo_min_conf": 0.25,
+  "early_stop_conf": 0.8,
+  "yolo_image_size": 1280,
+  "search_stop_reason": "frame_limit",
+  "search_history": [
+    {
+      "source_frame": 0,
+      "blade_count": 1,
+      "best": {
+        "right": {
+          "confidence": 0.6141794323921204,
+          "complete": true,
+          "source_frame": 0
+        }
+      }
+    },
+    {
+      "source_frame": 1,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.3925062417984009,
+          "complete": false,
+          "source_frame": 1
+        },
+        "right": {
+          "confidence": 0.7404530644416809,
+          "complete": true,
+          "source_frame": 1
+        }
+      }
+    },
+    {
+      "source_frame": 2,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.3925062417984009,
+          "complete": false,
+          "source_frame": 1
+        },
+        "right": {
+          "confidence": 0.8374559879302979,
+          "complete": true,
+          "source_frame": 2
+        }
+      }
+    },
+    {
+      "source_frame": 3,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 4,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 5,
+      "blade_count": 1,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 6,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 7,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 8,
+      "blade_count": 1,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 9,
+      "blade_count": 1,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 10,
+      "blade_count": 1,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 11,
+      "blade_count": 1,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 12,
+      "blade_count": 1,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 13,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 14,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 15,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 16,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.502939760684967,
+          "complete": false,
+          "source_frame": 3
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 17,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.5085071325302124,
+          "complete": false,
+          "source_frame": 17
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 18,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.5085071325302124,
+          "complete": false,
+          "source_frame": 17
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 19,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.5085071325302124,
+          "complete": false,
+          "source_frame": 17
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 20,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 21,
+      "blade_count": 1,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 22,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 23,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 24,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 25,
+      "blade_count": 1,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 26,
+      "blade_count": 1,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 27,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 28,
+      "blade_count": 2,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    },
+    {
+      "source_frame": 29,
+      "blade_count": 3,
+      "best": {
+        "left": {
+          "confidence": 0.6257036924362183,
+          "complete": false,
+          "source_frame": 20
+        },
+        "right": {
+          "confidence": 0.8987428545951843,
+          "complete": true,
+          "source_frame": 3
+        }
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "source_frame": 0,
+      "query_frame": 0,
+      "detection_index": 1,
+      "confidence": 0.6141794323921204,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1276.248779296875,
+        231.42239379882812,
+        1563.4998779296875,
+        325.6855773925781
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 0
+    },
+    {
+      "source_frame": 1,
+      "query_frame": 1,
+      "detection_index": 1,
+      "confidence": 0.7404530644416809,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1277.19873046875,
+        221.6736602783203,
+        1565.9527587890625,
+        324.7540588378906
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 1
+    },
+    {
+      "source_frame": 1,
+      "query_frame": 1,
+      "detection_index": 2,
+      "confidence": 0.3925062417984009,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        330.325927734375,
+        401.38751220703125,
+        680.3304443359375,
+        557.9761962890625
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 2
+    },
+    {
+      "source_frame": 2,
+      "query_frame": 2,
+      "detection_index": 1,
+      "confidence": 0.8374559879302979,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1301.4986572265625,
+        193.89990234375,
+        1573.06494140625,
+        326.23370361328125
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 3
+    },
+    {
+      "source_frame": 2,
+      "query_frame": 2,
+      "detection_index": 3,
+      "confidence": 0.38334131240844727,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        313.8265686035156,
+        403.0250244140625,
+        591.8858642578125,
+        559.677978515625
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 4
+    },
+    {
+      "source_frame": 3,
+      "query_frame": 3,
+      "detection_index": 1,
+      "confidence": 0.8987428545951843,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1310.258056640625,
+        162.04010009765625,
+        1578.781494140625,
+        324.7900085449219
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 5
+    },
+    {
+      "source_frame": 3,
+      "query_frame": 3,
+      "detection_index": 2,
+      "confidence": 0.502939760684967,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        299.0923767089844,
+        401.25750732421875,
+        568.0321044921875,
+        563.0892944335938
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 6
+    },
+    {
+      "source_frame": 4,
+      "query_frame": 4,
+      "detection_index": 0,
+      "confidence": 0.8839002847671509,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1342.68798828125,
+        141.63876342773438,
+        1588.81787109375,
+        329.3350830078125
+      ],
+      "side": "right",
+      "complete": false,
+      "candidate_id": 7
+    },
+    {
+      "source_frame": 4,
+      "query_frame": 4,
+      "detection_index": 2,
+      "confidence": 0.4961181581020355,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        288.2926025390625,
+        398.8038330078125,
+        557.3349609375,
+        570.4229125976562
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 8
+    },
+    {
+      "source_frame": 5,
+      "query_frame": 5,
+      "detection_index": 1,
+      "confidence": 0.825298011302948,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1371.10009765625,
+        134.284423828125,
+        1601.870361328125,
+        337.1585388183594
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 9
+    },
+    {
+      "source_frame": 6,
+      "query_frame": 6,
+      "detection_index": 1,
+      "confidence": 0.7272855639457703,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1381.4791259765625,
+        140.03334045410156,
+        1610.3583984375,
+        342.3997497558594
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 10
+    },
+    {
+      "source_frame": 6,
+      "query_frame": 6,
+      "detection_index": 3,
+      "confidence": 0.3697904646396637,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        288.12945556640625,
+        402.4194030761719,
+        541.2240600585938,
+        582.9862670898438
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 11
+    },
+    {
+      "source_frame": 7,
+      "query_frame": 7,
+      "detection_index": 1,
+      "confidence": 0.8296434879302979,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1365.8482666015625,
+        169.26388549804688,
+        1614.5260009765625,
+        354.42462158203125
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 12
+    },
+    {
+      "source_frame": 7,
+      "query_frame": 7,
+      "detection_index": 3,
+      "confidence": 0.2744210362434387,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        274.2598876953125,
+        399.2528076171875,
+        529.4834594726562,
+        591.8920288085938
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 13
+    },
+    {
+      "source_frame": 8,
+      "query_frame": 8,
+      "detection_index": 0,
+      "confidence": 0.7924625277519226,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1361.9583740234375,
+        193.052490234375,
+        1624.4378662109375,
+        356.35894775390625
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 14
+    },
+    {
+      "source_frame": 9,
+      "query_frame": 9,
+      "detection_index": 0,
+      "confidence": 0.8335673809051514,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1365.8104248046875,
+        190.2572021484375,
+        1629.8726806640625,
+        362.1619567871094
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 15
+    },
+    {
+      "source_frame": 10,
+      "query_frame": 10,
+      "detection_index": 1,
+      "confidence": 0.781952977180481,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1376.146728515625,
+        172.19874572753906,
+        1624.3397216796875,
+        360.6158142089844
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 16
+    },
+    {
+      "source_frame": 11,
+      "query_frame": 11,
+      "detection_index": 0,
+      "confidence": 0.850703775882721,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1395.987060546875,
+        161.44679260253906,
+        1626.5467529296875,
+        362.3978576660156
+      ],
+      "side": "right",
+      "complete": false,
+      "candidate_id": 17
+    },
+    {
+      "source_frame": 12,
+      "query_frame": 12,
+      "detection_index": 1,
+      "confidence": 0.7699057459831238,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1407.2493896484375,
+        152.91940307617188,
+        1632.8258056640625,
+        360.9541320800781
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 18
+    },
+    {
+      "source_frame": 13,
+      "query_frame": 13,
+      "detection_index": 1,
+      "confidence": 0.7410458326339722,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1408.4674072265625,
+        148.68878173828125,
+        1625.3485107421875,
+        364.3617858886719
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 19
+    },
+    {
+      "source_frame": 13,
+      "query_frame": 13,
+      "detection_index": 4,
+      "confidence": 0.25910255312919617,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        302.4767761230469,
+        389.7715148925781,
+        558.8051147460938,
+        560.288818359375
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 20
+    },
+    {
+      "source_frame": 14,
+      "query_frame": 14,
+      "detection_index": 1,
+      "confidence": 0.8000820875167847,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1405.298583984375,
+        149.46885681152344,
+        1615.245849609375,
+        367.5622863769531
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 21
+    },
+    {
+      "source_frame": 14,
+      "query_frame": 14,
+      "detection_index": 4,
+      "confidence": 0.38920971751213074,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        291.8905334472656,
+        386.5888366699219,
+        560.650146484375,
+        557.7232055664062
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 22
+    },
+    {
+      "source_frame": 15,
+      "query_frame": 15,
+      "detection_index": 1,
+      "confidence": 0.8459978699684143,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1390.1663818359375,
+        151.98434448242188,
+        1600.8812255859375,
+        364.5968017578125
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 23
+    },
+    {
+      "source_frame": 15,
+      "query_frame": 15,
+      "detection_index": 4,
+      "confidence": 0.41224589943885803,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        292.2486877441406,
+        386.3066101074219,
+        641.7059936523438,
+        558.0523681640625
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 24
+    },
+    {
+      "source_frame": 16,
+      "query_frame": 16,
+      "detection_index": 0,
+      "confidence": 0.8696483373641968,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1364.7716064453125,
+        157.58802795410156,
+        1587.2301025390625,
+        367.6727600097656
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 25
+    },
+    {
+      "source_frame": 16,
+      "query_frame": 16,
+      "detection_index": 4,
+      "confidence": 0.32705605030059814,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        284.9080810546875,
+        385.2333068847656,
+        673.031494140625,
+        559.191162109375
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 26
+    },
+    {
+      "source_frame": 17,
+      "query_frame": 17,
+      "detection_index": 1,
+      "confidence": 0.8024719953536987,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1348.032470703125,
+        167.98675537109375,
+        1577.9158935546875,
+        369.08544921875
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 27
+    },
+    {
+      "source_frame": 17,
+      "query_frame": 17,
+      "detection_index": 3,
+      "confidence": 0.5085071325302124,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        281.2908630371094,
+        383.8946228027344,
+        717.9121704101562,
+        560.3761596679688
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 28
+    },
+    {
+      "source_frame": 18,
+      "query_frame": 18,
+      "detection_index": 0,
+      "confidence": 0.8032357692718506,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1334.11572265625,
+        174.20932006835938,
+        1565.0621337890625,
+        367.61895751953125
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 29
+    },
+    {
+      "source_frame": 18,
+      "query_frame": 18,
+      "detection_index": 4,
+      "confidence": 0.3962664008140564,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        282.4331970214844,
+        388.40460205078125,
+        539.29248046875,
+        563.0665893554688
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 30
+    },
+    {
+      "source_frame": 19,
+      "query_frame": 19,
+      "detection_index": 0,
+      "confidence": 0.8629029989242554,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1322.0394287109375,
+        177.09613037109375,
+        1557.139892578125,
+        364.58843994140625
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 31
+    },
+    {
+      "source_frame": 19,
+      "query_frame": 19,
+      "detection_index": 3,
+      "confidence": 0.40942567586898804,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        284.18701171875,
+        388.38409423828125,
+        532.0977172851562,
+        572.4111328125
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 32
+    },
+    {
+      "source_frame": 20,
+      "query_frame": 20,
+      "detection_index": 0,
+      "confidence": 0.8908658027648926,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1313.3594970703125,
+        177.5353240966797,
+        1547.9993896484375,
+        366.47357177734375
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 33
+    },
+    {
+      "source_frame": 20,
+      "query_frame": 20,
+      "detection_index": 3,
+      "confidence": 0.6257036924362183,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        288.32720947265625,
+        391.1565856933594,
+        523.1416625976562,
+        579.820556640625
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 34
+    },
+    {
+      "source_frame": 21,
+      "query_frame": 21,
+      "detection_index": 1,
+      "confidence": 0.7863687872886658,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1301.4122314453125,
+        177.3918914794922,
+        1534.2047119140625,
+        366.9415588378906
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 35
+    },
+    {
+      "source_frame": 22,
+      "query_frame": 22,
+      "detection_index": 1,
+      "confidence": 0.8114422559738159,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1282.9453125,
+        187.53314208984375,
+        1531.1595458984375,
+        375.0344543457031
+      ],
+      "side": "right",
+      "complete": false,
+      "candidate_id": 36
+    },
+    {
+      "source_frame": 22,
+      "query_frame": 22,
+      "detection_index": 2,
+      "confidence": 0.36774742603302,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        301.81256103515625,
+        393.8455810546875,
+        521.4325561523438,
+        603.8372192382812
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 37
+    },
+    {
+      "source_frame": 23,
+      "query_frame": 23,
+      "detection_index": 1,
+      "confidence": 0.7687908411026001,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1259.04931640625,
+        220.1634063720703,
+        1522.634033203125,
+        374.8901672363281
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 38
+    },
+    {
+      "source_frame": 23,
+      "query_frame": 23,
+      "detection_index": 3,
+      "confidence": 0.28389954566955566,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        311.57916259765625,
+        395.2676696777344,
+        535.9552001953125,
+        603.66162109375
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 39
+    },
+    {
+      "source_frame": 24,
+      "query_frame": 24,
+      "detection_index": 0,
+      "confidence": 0.8227060437202454,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1251.825439453125,
+        243.06166076660156,
+        1525.3184814453125,
+        378.669189453125
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 40
+    },
+    {
+      "source_frame": 24,
+      "query_frame": 24,
+      "detection_index": 3,
+      "confidence": 0.2588048279285431,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        0.0,
+        919.6732177734375,
+        94.1952896118164,
+        1079.0
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 41
+    },
+    {
+      "source_frame": 25,
+      "query_frame": 25,
+      "detection_index": 1,
+      "confidence": 0.811644434928894,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1255.61865234375,
+        240.6379852294922,
+        1529.498046875,
+        380.92291259765625
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 42
+    },
+    {
+      "source_frame": 26,
+      "query_frame": 26,
+      "detection_index": 1,
+      "confidence": 0.6143460869789124,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1269.468017578125,
+        213.39610290527344,
+        1528.2197265625,
+        377.6044921875
+      ],
+      "side": "right",
+      "complete": false,
+      "candidate_id": 43
+    },
+    {
+      "source_frame": 27,
+      "query_frame": 27,
+      "detection_index": 1,
+      "confidence": 0.6740718483924866,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1294.3653564453125,
+        191.655029296875,
+        1538.68505859375,
+        379.3865051269531
+      ],
+      "side": "right",
+      "complete": false,
+      "candidate_id": 44
+    },
+    {
+      "source_frame": 27,
+      "query_frame": 27,
+      "detection_index": 2,
+      "confidence": 0.2529276907444,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1.4657936096191406,
+        912.6978149414062,
+        104.21463775634766,
+        1079.0
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 45
+    },
+    {
+      "source_frame": 28,
+      "query_frame": 28,
+      "detection_index": 0,
+      "confidence": 0.8459135890007019,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1332.4769287109375,
+        180.52816772460938,
+        1550.284912109375,
+        383.7704772949219
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 46
+    },
+    {
+      "source_frame": 28,
+      "query_frame": 28,
+      "detection_index": 3,
+      "confidence": 0.3053733706474304,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1.5184135437011719,
+        912.7080688476562,
+        106.41339111328125,
+        1079.0
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 47
+    },
+    {
+      "source_frame": 29,
+      "query_frame": 29,
+      "detection_index": 0,
+      "confidence": 0.8364198207855225,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1340.4998779296875,
+        186.67172241210938,
+        1553.7774658203125,
+        386.67041015625
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 48
+    },
+    {
+      "source_frame": 29,
+      "query_frame": 29,
+      "detection_index": 3,
+      "confidence": 0.31080734729766846,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        400.5638122558594,
+        398.4686279296875,
+        733.5554809570312,
+        580.8594360351562
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 49
+    },
+    {
+      "source_frame": 29,
+      "query_frame": 29,
+      "detection_index": 4,
+      "confidence": 0.30503392219543457,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1.6460723876953125,
+        912.3041381835938,
+        107.09646606445312,
+        1079.0
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 50
+    }
+  ],
+  "selected_boxes": [
+    {
+      "source_frame": 20,
+      "query_frame": 20,
+      "detection_index": 3,
+      "confidence": 0.6257036924362183,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        288.32720947265625,
+        391.1565856933594,
+        523.1416625976562,
+        579.820556640625
+      ],
+      "side": "left",
+      "complete": false,
+      "candidate_id": 34
+    },
+    {
+      "source_frame": 3,
+      "query_frame": 3,
+      "detection_index": 1,
+      "confidence": 0.8987428545951843,
+      "class_id": 2,
+      "class_name": "fencing-blade",
+      "bbox_xyxy": [
+        1310.258056640625,
+        162.04010009765625,
+        1578.781494140625,
+        324.7900085449219
+      ],
+      "side": "right",
+      "complete": true,
+      "candidate_id": 5
+    }
+  ],
+  "query_frames": {
+    "left": 20,
+    "right": 3
+  },
+  "frame_stride": 1,
+  "loaded_frames": 125,
+  "tracking_start_frame": 0,
+  "tracking_end_frame": 124,
+  "backward_tracking": true,
+  "tracker_input_size_wh": [
+    512,
+    384
+  ],
+  "frame_size_wh": [
+    1920,
+    1080
+  ],
+  "original_size_wh": [
+    1920,
+    1080
+  ],
+  "fps": 25.0,
+  "max_width": null,
+  "sampling_method": "sobel_nms_diagonal_pca",
+  "pca_settings": {
+    "ksize": 3,
+    "blur_sigma": 1.0,
+    "tol": 10.0,
+    "thresh_ratio": 0.05,
+    "sample_fraction": 0.9
+  },
+  "num_points_per_box": 12,
+  "group_point_counts": [
+    12,
+    12
+  ],
+  "pca_selection": {
+    "left": {
+      "diagonal": "\\",
+      "inlier_count": 816,
+      "points_xy": [
+        [
+          312.56158447265625,
+          410.4043884277344
+        ],
+        [
+          331.59857177734375,
+          425.1894836425781
+        ],
+        [
+          350.63555908203125,
+          439.9745788574219
+        ],
+        [
+          369.6725769042969,
+          454.7596740722656
+        ],
+        [
+          388.7095947265625,
+          469.5447692871094
+        ],
+        [
+          407.74658203125,
+          484.3298645019531
+        ],
+        [
+          426.7835693359375,
+          499.1149597167969
+        ],
+        [
+          445.8205871582031,
+          513.9000244140625
+        ],
+        [
+          464.85760498046875,
+          528.6851806640625
+        ],
+        [
+          483.89459228515625,
+          543.47021484375
+        ],
+        [
+          502.93157958984375,
+          558.25537109375
+        ],
+        [
+          521.9686279296875,
+          573.0404052734375
+        ]
+      ]
+    },
+    "right": {
+      "diagonal": "\\",
+      "inlier_count": 295,
+      "points_xy": [
+        [
+          1354.654052734375,
+          180.72129821777344
+        ],
+        [
+          1374.8826904296875,
+          193.44947814941406
+        ],
+        [
+          1395.111328125,
+          206.17767333984375
+        ],
+        [
+          1415.3399658203125,
+          218.90585327148438
+        ],
+        [
+          1435.568603515625,
+          231.634033203125
+        ],
+        [
+          1455.7972412109375,
+          244.36221313476562
+        ],
+        [
+          1476.02587890625,
+          257.09039306640625
+        ],
+        [
+          1496.2545166015625,
+          269.8185729980469
+        ],
+        [
+          1516.483154296875,
+          282.5467529296875
+        ],
+        [
+          1536.7117919921875,
+          295.2749328613281
+        ],
+        [
+          1556.9404296875,
+          308.00311279296875
+        ],
+        [
+          1577.1690673828125,
+          320.7312927246094
+        ]
+      ]
+    }
+  }
+}
