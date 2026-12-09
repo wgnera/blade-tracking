@@ -1,6 +1,7 @@
 """Emma's diagnostic plots, adapted for independent query frames and PCA."""
 
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 from matplotlib.patches import Rectangle
 import numpy as np
 
@@ -28,13 +29,22 @@ def show_roi(ax, frames, selection, title, zoom=False):
 
 def plot_search(search, stop_confidence):
     fig, ax = plt.subplots(figsize=(12, 4))
+    frame_numbers = np.asarray([h["source_frame"] + 1 for h in search["history"]], dtype=int)
     for side in SIDE_COLORS:
         history = search["history"]
-        ax.plot([h["source_frame"] for h in history],
+        ax.plot(frame_numbers,
                 [h["best"].get(side, {}).get("confidence", np.nan) for h in history],
                 marker=".", color=SIDE_COLORS[side], label=side)
+    if len(frame_numbers):
+        lower = max(0.5, frame_numbers.min() - 0.5)
+        upper = frame_numbers.max() + 0.5
+        ax.set_xlim(lower, upper)
+        locator = MaxNLocator(integer=True, min_n_ticks=1, nbins=10)
+        ticks = locator.tick_values(lower, upper)
+        ticks = ticks[(ticks >= max(1, np.ceil(lower))) & (ticks <= np.floor(upper))]
+        ax.set_xticks(ticks)
     ax.axhline(stop_confidence, color="green", linestyle="--", label="early-stop threshold")
-    ax.set(xlabel="Source frame searched", ylabel="Preferred blade confidence", ylim=(0, 1.02),
+    ax.set(xlabel="Source frame number (1-based)", ylabel="Preferred blade confidence", ylim=(0, 1.02),
            title=f"Search: {len(search['history'])} frames; stopped by {search['stop_reason']}")
     ax.legend()
     plt.tight_layout()
@@ -103,40 +113,19 @@ def plot_queries(frames, selected_boxes, pca_results, query_array, point_group_i
     plt.show()
 
 
-def plot_reference_queries(frames, selected_boxes, reference_result, query_array,
-                           point_group_ids, point_colors, reference_group_id=2):
-    """Show the reference ROI/features with the initial blade query locations."""
+def plot_reference_queries(frames, reference_result):
+    """Show only the reference frame, its ROI and its SIFT feature points."""
     query_frame = reference_result["query_frame"]
     x1, y1, x2, y2 = reference_result["roi_xyxy"]
-    fig, axes = plt.subplots(1, 2, figsize=(16, 6))
-    for ax, zoom in zip(axes, (False, True)):
-        ax.imshow(frames[query_frame])
-        for selection in selected_boxes:
-            bx1, by1, bx2, by2 = selection["bbox_xyxy"]
-            ax.add_patch(Rectangle((bx1, by1), bx2-bx1, by2-by1, fill=False,
-                                   edgecolor=SIDE_COLORS[selection["side"]], linewidth=1.5,
-                                   linestyle="--"))
-        ax.add_patch(Rectangle((x1, y1), x2-x1, y2-y1, fill=False,
-                               edgecolor="lime", linewidth=2))
-        for group_id in np.unique(point_group_ids):
-            ids = np.flatnonzero(point_group_ids == group_id)
-            xy = query_array[ids, 1:]
-            if group_id == reference_group_id:
-                ax.scatter(xy[:, 0], xy[:, 1], c="lime", marker="+", s=55,
-                           linewidths=1.5, label="SIFT reference")
-            else:
-                label = "left blade" if group_id == 0 else "right blade"
-                ax.scatter(xy[:, 0], xy[:, 1], facecolors="none",
-                           edgecolors=point_colors[ids], s=40, label=label)
-        if zoom:
-            pad = max(10, 0.15 * max(x2-x1, y2-y1))
-            ax.set_xlim(max(0, x1-pad), min(frames.shape[2]-1, x2+pad))
-            ax.set_ylim(min(frames.shape[1]-1, y2+pad), max(0, y1-pad))
-        ax.set(title=f"Reference region and queries — source frame {query_frame}",
-               xlabel="x (pixels)", ylabel="y (pixels)")
-        if not zoom:
-            ax.legend(loc="best")
-    fig.suptitle("Blade query locations are shown at their selected query coordinates")
+    points_xy = reference_result["points_xy"]
+    fig, ax = plt.subplots(figsize=(12, 6))
+    ax.imshow(frames[query_frame])
+    ax.add_patch(Rectangle((x1, y1), x2-x1, y2-y1, fill=False,
+                           edgecolor="lime", linewidth=2))
+    ax.scatter(points_xy[:, 0], points_xy[:, 1], c="lime", marker="+", s=55,
+               linewidths=1.5)
+    ax.set(title=f"Reference region and queries — source frame {query_frame}",
+           xlabel="x (pixels)", ylabel="y (pixels)")
     plt.tight_layout()
     plt.show()
 
