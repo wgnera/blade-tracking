@@ -23,10 +23,10 @@ def sobel_nms(gray, ksize=3, blur_sigma=1.0):
     return magnitude, np.where(keep, magnitude, 0)
 
 
-def fit_diagonals(nms, tol=10.0, thresh_ratio=0.05):
-    """Fit the first principal component of edge pixels near each ROI diagonal."""
-    if tol <= 0 or not 0 <= thresh_ratio < 1:
-        raise ValueError("Use tol > 0 and 0 <= thresh_ratio < 1.")
+def fit_diagonals(nms, tol=10.0, thresh_ratio=0.05, n_iter=2):
+    """Iteratively fit edge pixels near each ROI diagonal with PCA."""
+    if tol <= 0 or not 0 <= thresh_ratio < 1 or not isinstance(n_iter, int) or n_iter < 1:
+        raise ValueError("Use tol > 0, 0 <= thresh_ratio < 1 and integer n_iter >= 1.")
     height, width = nms.shape
     ys, xs = np.nonzero(nms > thresh_ratio * nms.max())
     points = np.column_stack((xs, ys)).astype(np.float64)
@@ -36,29 +36,35 @@ def fit_diagonals(nms, tol=10.0, thresh_ratio=0.05):
     }
     fits = {}
     for name, (origin, direction) in seeds.items():
-        direction /= np.linalg.norm(direction)
-        offset = points - origin
-        distance = np.abs(offset[:, 0] * direction[1] - offset[:, 1] * direction[0])
-        inliers = points[distance < tol]
         line = None
-        if len(inliers) >= 2:
+        inliers = points
+        for _ in range(n_iter):
+            direction = direction / np.linalg.norm(direction)
+            offset = points - origin
+            distance = np.abs(offset[:, 0] * direction[1] - offset[:, 1] * direction[0])
+            inliers = points[distance < tol]
+            if len(inliers) < 2:
+                break
             centre = inliers.mean(axis=0)
             _, singular_values, vt = np.linalg.svd(inliers - centre, full_matrices=False)
-            if singular_values[0] > 1e-8:
-                line = (centre, vt[0])
+            if singular_values[0] <= 1e-8:
+                break
+            line = (centre, vt[0])
+            origin, direction = line
         fits[name] = (line, inliers)
     return fits
 
 
-def sample_line(fits, image_shape, k=12, frac=0.9):
-    """Sample the strongest PCA fit, retaining the rightmost frac of its span.
+def sample_line(fits, image_shape, side, k=12, frac=0.9, tip_pct=98):
+    """Sample the strongest PCA fit from its tip percentile toward the other end.
 
     Projection along the principal axis handles vertical blades without dividing
     by the x component. Intersect the span with the ROI before sampling so all
     queries remain inside the image. Samples lie on a fitted line, not edge pixels.
     """
-    if not isinstance(k, int) or k < 2 or not 0 < frac <= 1:
-        raise ValueError("Require integer k >= 2 and 0 < frac <= 1.")
+    if (side not in ("left", "right") or not isinstance(k, int) or k < 2
+            or not 0 < frac <= 1 or not 50 < tip_pct <= 100):
+        raise ValueError("Require side left/right, integer k >= 2, 0 < frac <= 1 and 50 < tip_pct <= 100.")
     valid = [(name, line, inliers) for name, (line, inliers) in fits.items() if line is not None]
     if not valid:
         raise RuntimeError("No PCA fit has two usable edge pixels. Adjust PCA_SETTINGS or the selected ROI.")
@@ -78,14 +84,17 @@ def sample_line(fits, image_shape, k=12, frac=0.9):
             raise RuntimeError("PCA line lies outside the ROI.")
     if high - low <= 1e-6:
         raise RuntimeError("PCA fit has no usable span inside the ROI.")
-    low = high - frac * (high - low)
-    samples = centre + np.linspace(low, high, k)[:, None] * direction
+    tip = float(np.percentile(projection, tip_pct if side == "left" else 100 - tip_pct))
+    other = float(projection.min() if side == "left" else projection.max())
+    far = tip + frac * (other - tip)
+    samples = centre + np.linspace(far, tip, k)[:, None] * direction
     samples = np.clip(samples, [0, 0], [width - 1, height - 1])
     return samples.astype(np.float32), name
 
 
 def blade_pca(rgb, selection, *, num_points=12, sample_fraction=0.9,
-              ksize=3, blur_sigma=1.0, tol=10.0, thresh_ratio=0.05):
+              tip_percentile=98, ksize=3, blur_sigma=1.0, tol=10.0,
+              thresh_ratio=0.05, n_iter=2):
     """Extract a clipped ROI, fit both diagonals and return global query points."""
     height, width = rgb.shape[:2]
     x1, y1, x2, y2 = (int(round(v)) for v in selection["bbox_xyxy"])
@@ -96,9 +105,19 @@ def blade_pca(rgb, selection, *, num_points=12, sample_fraction=0.9,
     crop = rgb[y1:y2, x1:x2]
     gray = cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY)
     magnitude, nms = sobel_nms(gray, ksize, blur_sigma)
-    fits = fit_diagonals(nms, tol, thresh_ratio)
+    fit_nms = nms.copy()
+    guard = selection.get("guard_bbox_xyxy")
+    if selection["side"] == "left":
+        fit_start = (guard[2] - x1) if guard is not None else 0.1 * (x2 - x1)
+        fit_nms[:, :int(np.ceil(np.clip(fit_start, 0, x2 - x1)))] = 0
+    else:
+        fit_end = (guard[0] - x1) if guard is not None else 0.9 * (x2 - x1)
+        fit_nms[:, int(np.floor(np.clip(fit_end, 0, x2 - x1))):] = 0
+    fits = fit_diagonals(fit_nms, tol, thresh_ratio, n_iter)
     try:
-        local_points, diagonal = sample_line(fits, crop.shape, num_points, sample_fraction)
+        local_points, diagonal = sample_line(
+            fits, crop.shape, selection["side"], num_points, sample_fraction, tip_percentile
+        )
     except RuntimeError as error:
         raise RuntimeError(f"{selection['side']} at source frame {selection['source_frame']}: {error}") from error
     return {"crop_xyxy": [x1, y1, x2, y2], "gray": gray, "magnitude": magnitude,

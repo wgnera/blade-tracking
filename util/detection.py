@@ -39,14 +39,24 @@ def results_to_detections(result, source_frame, image_shape, min_confidence=0.25
     return detections
 
 
-def has_guard_and_tip(blade, detections):
-    """Match guard/tip centres inside this blade's box, in this frame only."""
-    contained = {
-        item["class_name"] for item in detections
+def find_guard_and_tip(blade, detections):
+    """Return the highest-confidence guard and tip contained in this blade."""
+    contained = [
+        item for item in detections
         if item["source_frame"] == blade["source_frame"]
         and center_inside(item["bbox_xyxy"], blade["bbox_xyxy"])
-    }
-    return GUARD in contained and TIP in contained
+    ]
+    best = lambda class_name: max(
+        (item for item in contained if item["class_name"] == class_name),
+        key=lambda item: item["confidence"], default=None,
+    )
+    return best(GUARD), best(TIP)
+
+
+def has_guard_and_tip(blade, detections):
+    """Whether this blade contains both a guard and a tip in this frame."""
+    guard, tip = find_guard_and_tip(blade, detections)
+    return guard is not None and tip is not None
 
 
 def select_blades(candidates):
@@ -97,7 +107,9 @@ def search_blades(detector, indexed_rgb_frames, *, max_frames=30, stop_confidenc
         detections = results_to_detections(result, source_frame, rgb.shape, min_confidence)
         blades = [d for d in detections if d["class_name"] == BLADE]
         for blade in blades:
-            blade["complete"] = has_guard_and_tip(blade, detections)
+            guard, tip = find_guard_and_tip(blade, detections)
+            blade["guard_bbox_xyxy"] = guard["bbox_xyxy"] if guard is not None else None
+            blade["complete"] = guard is not None and tip is not None
             blade["candidate_id"] = len(candidates)
             candidates.append(blade)
         selected = select_blades(candidates)
