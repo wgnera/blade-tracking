@@ -150,7 +150,7 @@ def track_video(tracker, frames, query_array, device, batch_size=8):
 
 def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_indices,
                  point_group_ids=None, blade_group_count=2, tip_query_frames=None,
-                 trace_tracks_xy=None):
+                 trace_tracks_xy=None, reference_mean_xy=None):
     """Export blade samples and persistent last-point traces with frame labels."""
     import imageio.v2 as imageio
 
@@ -176,7 +176,8 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
             annotated = frame.copy()
             for tip_id, query_frame in zip(tip_point_ids, tip_query_frames):
                 for first, second in visible_trace_segments(
-                    trace_tracks_xy, visible, tip_id, t, query_frame):
+                    trace_tracks_xy, visible, tip_id, t, query_frame,
+                    reference_mean_xy):
                     if (np.all(first >= 0) and np.all(first <= [width - 1, height - 1])
                             and np.all(second >= 0) and np.all(second <= [width - 1, height - 1])):
                         start = tuple(int(round(value)) for value in first)
@@ -212,7 +213,8 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
 
 def save_results(output_dir, *, query_array, selected_boxes, point_group_ids, tracks_xy,
                  visible, source_indices, frames_shape, original_size, pca_results, metadata,
-                 group_names=("left", "right")):
+                 group_names=("left", "right"), trace_tracks_xy=None,
+                 reference_mean_xy=None):
     """Save trajectories, query times, PCA evidence and JSON experiment settings."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -225,6 +227,13 @@ def save_results(output_dir, *, query_array, selected_boxes, point_group_ids, tr
         line, inliers = result["fits"][result["diagonal"]]
         evidence.update({f"nms_{side}": result["nms"], f"pca_inliers_{side}": inliers,
                          f"pca_line_{side}": np.array(line)})
+    trace_data = {}
+    if trace_tracks_xy is not None:
+        trace_data["trace_tracks_xy"] = trace_tracks_xy
+        trace_data["trace_tracks_original_xy"] = trace_tracks_xy * scale
+    if reference_mean_xy is not None:
+        trace_data["reference_mean_xy"] = reference_mean_xy
+        trace_data["reference_mean_original_xy"] = (reference_mean_xy + 0.5) * scale - 0.5
     np.savez_compressed(
         output_dir / "blade_tracks.npz", queries=query_array,
         bbox_xyxy=np.array([c["bbox_xyxy"] for c in selected_boxes]),
@@ -232,6 +241,7 @@ def save_results(output_dir, *, query_array, selected_boxes, point_group_ids, tr
         tracks_xy=tracks_xy, tracks_original_xy=(tracks_xy + 0.5) * scale - 0.5,
         visibility=visible, source_frame_indices=source_indices,
         pca_crop_xyxy=np.array([pca_results[c["side"]]["crop_xyxy"] for c in selected_boxes]),
+        **trace_data,
         **evidence,
     )
     (output_dir / "settings.json").write_text(json.dumps(metadata, indent=2) + "\n")

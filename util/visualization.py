@@ -5,6 +5,8 @@ from matplotlib.ticker import MaxNLocator
 from matplotlib.patches import Rectangle
 import numpy as np
 
+from .traces import visible_trace_segments
+
 SIDE_COLORS = {"left": "deepskyblue", "right": "orange"}
 
 
@@ -132,17 +134,26 @@ def plot_reference_queries(frames, reference_result):
 
 def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
                   selected_boxes, source_indices, inspect_frame, group_names=None,
-                  group_query_frames=None):
+                  group_query_frames=None, trace_tracks_xy=None,
+                  reference_mean_xy=None):
     if not 0 <= inspect_frame < len(frames):
         raise ValueError("INSPECT_FRAME must be inside the loaded video.")
     fig, axes = plt.subplots(1, 2, figsize=(16, 6))
     ax = axes[0]
     ax.imshow(frames[inspect_frame])
     xy = tracks_xy[inspect_frame]
+    trace_tracks_xy = tracks_xy if trace_tracks_xy is None else trace_tracks_xy
     finite = np.isfinite(xy).all(axis=1)
     valid, hidden = visible[inspect_frame] & finite, ~visible[inspect_frame] & finite
     for group_id, selection in enumerate(selected_boxes):
         group_point_ids = np.flatnonzero(point_group_ids == group_id)
+        if len(group_point_ids):
+            tip_id = group_point_ids[-1]
+            for first, second in visible_trace_segments(
+                    trace_tracks_xy, visible, tip_id, inspect_frame,
+                    selection["query_frame"], reference_mean_xy):
+                ax.plot([first[0], second[0]], [first[1], second[1]],
+                        color=point_colors[tip_id], linewidth=2.2, alpha=0.8)
         for first_id, second_id in zip(group_point_ids[:-1], group_point_ids[1:]):
             if valid[first_id] and valid[second_id]:
                 ax.plot(xy[[first_id, second_id], 0], xy[[first_id, second_id], 1],
