@@ -57,11 +57,22 @@ def search_video(detector, path, *, start_frame=0, max_width=None, **search_sett
         return search_blades(detector, indexed_frames, **search_settings)
 
 
-def load_video(path, max_width=None):
-    """Load every source frame from zero, retaining the video's original FPS."""
+def load_video(path, max_width=None, max_frames=None):
+    """Load all source frames, or the first max_frames, at the original FPS."""
+    if max_frames is not None and (
+        not isinstance(max_frames, (int, np.integer)) or isinstance(max_frames, bool) or max_frames < 2
+    ):
+        raise ValueError("max_frames must be None or an integer >= 2.")
     fps, original_size = video_info(path)
     with closing(iter_video(path, max_width=max_width)) as indexed_frames:
-        frames = [rgb for _, rgb in indexed_frames]
+        if max_frames is not None:
+            frames = []
+            for _, rgb in indexed_frames:
+                frames.append(rgb)
+                if len(frames) >= max_frames:
+                    break
+        else:
+            frames = [rgb for _, rgb in indexed_frames]
     if len(frames) < 2:
         raise RuntimeError("CoTracker needs at least two readable video frames.")
     return np.stack(frames), fps, original_size
@@ -136,8 +147,9 @@ def track_video(tracker, frames, query_array, device, batch_size=8):
     return tracks, visible
 
 
-def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_indices):
-    """Emma's blue/orange visible-point overlay, with original FPS and frame labels."""
+def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_indices,
+                 point_group_ids=None, blade_group_count=2):
+    """Export visible points and connected blade samples with source-frame labels."""
     import imageio.v2 as imageio
 
     path = Path(path)
@@ -148,6 +160,20 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
                            pixelformat="yuv420p", macro_block_size=1) as writer:
         for t, frame in enumerate(frames):
             annotated = frame.copy()
+            if point_group_ids is not None:
+                for group_id in range(blade_group_count):
+                    group_points = np.flatnonzero(np.asarray(point_group_ids) == group_id)
+                    for first_id, second_id in zip(group_points[:-1], group_points[1:]):
+                        first = tracks_xy[t, first_id]
+                        second = tracks_xy[t, second_id]
+                        if (visible[t, first_id] and visible[t, second_id]
+                                and np.isfinite(first).all() and np.isfinite(second).all()
+                                and np.all(first >= 0) and np.all(first <= [width - 1, height - 1])
+                                and np.all(second >= 0) and np.all(second <= [width - 1, height - 1])):
+                            start = tuple(int(round(value)) for value in first)
+                            end = tuple(int(round(value)) for value in second)
+                            cv2.line(annotated, start, end,
+                                     tuple(int(c) for c in colors[first_id]), 2, cv2.LINE_AA)
             for i, (x, y) in enumerate(tracks_xy[t]):
                 if visible[t, i] and np.isfinite([x, y]).all() and 0 <= x < width and 0 <= y < height:
                     centre = (int(round(x)), int(round(y)))

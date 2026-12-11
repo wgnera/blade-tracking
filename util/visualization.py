@@ -141,6 +141,12 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
     xy = tracks_xy[inspect_frame]
     finite = np.isfinite(xy).all(axis=1)
     valid, hidden = visible[inspect_frame] & finite, ~visible[inspect_frame] & finite
+    for group_id, selection in enumerate(selected_boxes):
+        group_point_ids = np.flatnonzero(point_group_ids == group_id)
+        for first_id, second_id in zip(group_point_ids[:-1], group_point_ids[1:]):
+            if valid[first_id] and valid[second_id]:
+                ax.plot(xy[[first_id, second_id], 0], xy[[first_id, second_id], 1],
+                        color=point_colors[first_id], linewidth=1.5)
     ax.scatter(xy[valid, 0], xy[valid, 1], c=point_colors[valid], s=40, edgecolors="black", linewidths=0.5)
     ax.scatter(xy[hidden, 0], xy[hidden, 1], c="red", marker="x", s=40)
     ax.set(xlim=(0, frames.shape[2]-1), ylim=(frames.shape[1]-1, 0),
