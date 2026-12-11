@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from .detection import search_blades
+from .traces import visible_trace_segments
 
 
 def iter_video(path, start_frame=0, max_width=None):
@@ -148,18 +149,40 @@ def track_video(tracker, frames, query_array, device, batch_size=8):
 
 
 def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_indices,
-                 point_group_ids=None, blade_group_count=2):
-    """Export visible points and connected blade samples with source-frame labels."""
+                 point_group_ids=None, blade_group_count=2, tip_query_frames=None,
+                 trace_tracks_xy=None):
+    """Export blade samples and persistent last-point traces with frame labels."""
     import imageio.v2 as imageio
 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     height, width = frames.shape[1:3]
     colors = (point_colors[:, :3] * 255).astype(np.uint8)
+    trace_tracks_xy = tracks_xy if trace_tracks_xy is None else trace_tracks_xy
+    if point_group_ids is None:
+        tip_point_ids = []
+    else:
+        point_group_ids = np.asarray(point_group_ids)
+        tip_point_ids = [np.flatnonzero(point_group_ids == group_id)[-1]
+                         for group_id in range(blade_group_count)
+                         if np.any(point_group_ids == group_id)]
+    if tip_query_frames is None:
+        tip_query_frames = [0] * len(tip_point_ids)
+    if len(tip_query_frames) != len(tip_point_ids):
+        raise ValueError("tip_query_frames must match the number of blade groups.")
     with imageio.get_writer(str(path), fps=fps, codec="libx264",
                            pixelformat="yuv420p", macro_block_size=1) as writer:
         for t, frame in enumerate(frames):
             annotated = frame.copy()
+            for tip_id, query_frame in zip(tip_point_ids, tip_query_frames):
+                for first, second in visible_trace_segments(
+                    trace_tracks_xy, visible, tip_id, t, query_frame):
+                    if (np.all(first >= 0) and np.all(first <= [width - 1, height - 1])
+                            and np.all(second >= 0) and np.all(second <= [width - 1, height - 1])):
+                        start = tuple(int(round(value)) for value in first)
+                        end = tuple(int(round(value)) for value in second)
+                        cv2.line(annotated, start, end,
+                                 tuple(int(c) for c in colors[tip_id]), 2, cv2.LINE_AA)
             if point_group_ids is not None:
                 for group_id in range(blade_group_count):
                     group_points = np.flatnonzero(np.asarray(point_group_ids) == group_id)
