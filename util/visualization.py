@@ -34,9 +34,23 @@ def plot_search(search, stop_confidence):
     frame_numbers = np.asarray([h["source_frame"] + 1 for h in search["history"]], dtype=int)
     for side in SIDE_COLORS:
         history = search["history"]
+        confidences = np.asarray([
+            h["best"].get(side, {}).get("confidence", np.nan) for h in history
+        ], dtype=float)
+        complete = np.asarray([
+            h["best"].get(side, {}).get("complete", False) for h in history
+        ], dtype=bool)
         ax.plot(frame_numbers,
-                [h["best"].get(side, {}).get("confidence", np.nan) for h in history],
-                marker=".", color=SIDE_COLORS[side], label=side)
+                confidences, color=SIDE_COLORS[side], linewidth=1.2, alpha=0.8,
+                label=f"{side} confidence")
+        for is_complete, marker, label in (
+                (False, "x", f"{side}: no guard + tip"),
+                (True, "o", f"{side}: guard + tip")):
+            mask = np.isfinite(confidences) & (complete == is_complete)
+            if np.any(mask):
+                ax.scatter(frame_numbers[mask], confidences[mask], marker=marker,
+                           color=SIDE_COLORS[side], s=48, linewidths=1.5,
+                           label=label, zorder=3)
     if len(frame_numbers):
         lower = max(0.5, frame_numbers.min() - 0.5)
         upper = frame_numbers.max() + 0.5
@@ -124,8 +138,8 @@ def plot_reference_queries(frames, reference_result):
     ax.imshow(frames[query_frame])
     ax.add_patch(Rectangle((x1, y1), x2-x1, y2-y1, fill=False,
                            edgecolor="lime", linewidth=2))
-    ax.scatter(points_xy[:, 0], points_xy[:, 1], c="lime", marker="+", s=55,
-               linewidths=1.5)
+    ax.scatter(points_xy[:, 0], points_xy[:, 1], facecolors="none",
+               edgecolors="lime", marker="o", s=45, linewidths=1.5)
     ax.set(title=f"Reference region and queries — source frame {query_frame}",
            xlabel="x (pixels)", ylabel="y (pixels)")
     plt.tight_layout()
@@ -144,7 +158,9 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
     xy = tracks_xy[inspect_frame]
     trace_tracks_xy = tracks_xy if trace_tracks_xy is None else trace_tracks_xy
     finite = np.isfinite(xy).all(axis=1)
-    valid, hidden = visible[inspect_frame] & finite, ~visible[inspect_frame] & finite
+    in_frame = ((xy >= 0) & (xy <= [frames.shape[2] - 1, frames.shape[1] - 1])).all(axis=1)
+    valid = visible[inspect_frame] & finite & in_frame
+    hidden = ~visible[inspect_frame] & finite & in_frame
     for group_id, selection in enumerate(selected_boxes):
         group_point_ids = np.flatnonzero(point_group_ids == group_id)
         if len(group_point_ids):
@@ -158,7 +174,8 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
             if valid[first_id] and valid[second_id]:
                 ax.plot(xy[[first_id, second_id], 0], xy[[first_id, second_id], 1],
                         color=point_colors[first_id], linewidth=1.5)
-    ax.scatter(xy[valid, 0], xy[valid, 1], c=point_colors[valid], s=40, edgecolors="black", linewidths=0.5)
+    ax.scatter(xy[valid, 0], xy[valid, 1], c="black", s=100, linewidths=0)
+    ax.scatter(xy[valid, 0], xy[valid, 1], c=point_colors[valid], s=36, linewidths=0)
     ax.scatter(xy[hidden, 0], xy[hidden, 1], c="red", marker="x", s=40)
     ax.set(xlim=(0, frames.shape[2]-1), ylim=(frames.shape[1]-1, 0),
            title=f"Tracking: source frame {source_indices[inspect_frame]}")

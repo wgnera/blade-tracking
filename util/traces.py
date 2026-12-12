@@ -3,8 +3,37 @@
 import numpy as np
 
 
+def smooth_reference_means(reference_means, window_size=5):
+    """Interpolate missing centroids and apply a centered moving average."""
+    means = np.asarray(reference_means, dtype=np.float32)
+    if means.ndim != 2 or means.shape[1] != 2 or len(means) == 0:
+        raise ValueError("reference_means must have shape (T, 2), T > 0.")
+    if not isinstance(window_size, (int, np.integer)) or isinstance(window_size, bool):
+        raise ValueError("window_size must be a positive odd integer.")
+    if window_size < 1 or window_size % 2 == 0:
+        raise ValueError("window_size must be a positive odd integer.")
+
+    valid = np.isfinite(means).all(axis=1)
+    if not np.any(valid):
+        raise ValueError("No valid reference centroids are available to smooth.")
+    frame_indices = np.arange(len(means))
+    filled = np.column_stack([
+        np.interp(frame_indices, frame_indices[valid], means[valid, axis])
+        for axis in range(2)
+    ]).astype(np.float32)
+    if window_size == 1:
+        return filled
+    radius = window_size // 2
+    padded = np.pad(filled, ((radius, radius), (0, 0)), mode="edge")
+    kernel = np.full(window_size, 1.0 / window_size, dtype=np.float32)
+    return np.column_stack([
+        np.convolve(padded[:, axis], kernel, mode="valid") for axis in range(2)
+    ]).astype(np.float32)
+
+
 def reference_relative_trace_tracks(tracks_xy, visible, point_group_ids,
-                                   reference_group_id, reference_frame):
+                                   reference_group_id, reference_frame,
+                                   smoothing_window=5):
     """Express blade traces relative to the reference centroid at each frame."""
     tracks = np.asarray(tracks_xy, dtype=np.float32)
     visible = np.asarray(visible, dtype=bool)
@@ -30,12 +59,11 @@ def reference_relative_trace_tracks(tracks_xy, visible, point_group_ids,
     )
     if not np.isfinite(reference_means[reference_frame]).all():
         raise ValueError("No visible reference points at the reference query frame.")
+    reference_means = smooth_reference_means(reference_means, smoothing_window)
 
     trace_tracks = tracks.copy()
     blade_ids = np.flatnonzero(groups != reference_group_id)
-    for frame_index in np.flatnonzero(valid_frames):
-        trace_tracks[frame_index, blade_ids] -= reference_means[frame_index]
-    trace_tracks[np.flatnonzero(~valid_frames)[:, None], blade_ids] = np.nan
+    trace_tracks[:, blade_ids] -= reference_means[:, None, :]
     return trace_tracks, reference_means
 
 
