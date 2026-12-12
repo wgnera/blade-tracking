@@ -168,7 +168,7 @@ def plot_reference_queries(frames, reference_result):
 def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
                   selected_boxes, source_indices, inspect_frame, group_names=None,
                   group_query_frames=None, trace_tracks_xy=None,
-                  reference_mean_xy=None):
+                  reference_mean_xy=None, trace_requires_visibility=True):
     if not 0 <= inspect_frame < len(frames):
         raise ValueError("INSPECT_FRAME must be inside the loaded video.")
     fig, axes = plt.subplots(1, 2, figsize=(16, 6))
@@ -181,12 +181,13 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
     valid = visible[inspect_frame] & finite & in_frame
     hidden = ~visible[inspect_frame] & finite & in_frame
     source_pixel_lines = []
+    trace_visibility = visible if trace_requires_visibility else np.ones_like(visible, dtype=bool)
     for group_id, selection in enumerate(selected_boxes):
         group_point_ids = np.flatnonzero(point_group_ids == group_id)
         if len(group_point_ids):
             tip_id = group_point_ids[-1]
             for first, second in visible_trace_segments(
-                    trace_tracks_xy, visible, tip_id, inspect_frame,
+                    trace_tracks_xy, trace_visibility, tip_id, inspect_frame,
                     selection["query_frame"], reference_mean_xy):
                 source_pixel_lines.append(
                     _plot_source_pixel_line(ax, first, second, point_colors[tip_id])
@@ -200,7 +201,9 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
         _plot_video_style_point(ax, xy[point_id], point_colors[point_id])
     ax.scatter(xy[hidden, 0], xy[hidden, 1], c="red", marker="x", s=40)
     ax.set(xlim=(0, frames.shape[2]-1), ylim=(frames.shape[1]-1, 0),
-           title=f"Tracking: source frame {source_indices[inspect_frame]}")
+            title=(f"Tracking: source frame {source_indices[inspect_frame]}"
+                if trace_requires_visibility else
+                f"Inferred tip traces (visibility ignored): frame {source_indices[inspect_frame]}"))
     group_ids = np.unique(point_group_ids)
     if group_names is None:
         group_names = [selection["side"] for selection in selected_boxes]
