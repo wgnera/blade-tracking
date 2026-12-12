@@ -55,8 +55,32 @@ def fit_diagonals(nms, tol=10.0, thresh_ratio=0.05, n_iter=2):
     return fits
 
 
-def sample_line(fits, image_shape, side, k=12, frac=0.9, tip_pct=98):
-    """Sample the strongest PCA fit from its tip percentile toward the other end.
+def choose_diagonal(fits, nms, image_shape, guard_tip_centres=None):
+    """Choose the guard-tip diagonal, or the valid fit with strongest NMS response."""
+    height, width = image_shape[:2]
+    seeds = {
+        "\\": (np.array([0.0, 0.0]), np.array([width, height], dtype=float)),
+        "/": (np.array([0.0, height]), np.array([width, -height], dtype=float)),
+    }
+    if guard_tip_centres is not None:
+        errors = {}
+        for name, (origin, direction) in seeds.items():
+            direction = direction / np.linalg.norm(direction)
+            offsets = np.asarray(guard_tip_centres, dtype=float) - origin
+            distances = np.abs(offsets[:, 0] * direction[1] - offsets[:, 1] * direction[0])
+            errors[name] = float(distances.sum())
+        return min(errors, key=errors.get)
+
+    valid = [name for name, (line, inliers) in fits.items() if line is not None]
+    if not valid:
+        raise RuntimeError("No PCA fit has two usable edge pixels. Adjust PCA_SETTINGS or the selected ROI.")
+    return max(valid, key=lambda name: float(
+        nms[inliers[:, 1].astype(int), inliers[:, 0].astype(int)].sum()
+    ) if (inliers := fits[name][1]).size else 0.0)
+
+
+def sample_line(fits, image_shape, side, k=12, frac=0.9, tip_pct=98, diagonal=None):
+    """Sample the selected PCA fit from its tip percentile toward the other end.
 
     Projection along the principal axis handles vertical blades without dividing
     by the x component. Intersect the span with the ROI before sampling so all
@@ -68,7 +92,13 @@ def sample_line(fits, image_shape, side, k=12, frac=0.9, tip_pct=98):
     valid = [(name, line, inliers) for name, (line, inliers) in fits.items() if line is not None]
     if not valid:
         raise RuntimeError("No PCA fit has two usable edge pixels. Adjust PCA_SETTINGS or the selected ROI.")
-    name, (centre, direction), inliers = max(valid, key=lambda fit: len(fit[2]))
+    if diagonal is not None:
+        selected = fits.get(diagonal)
+        if selected is None or selected[0] is None:
+            raise RuntimeError(f"The selected {diagonal} diagonal has no usable PCA fit.")
+        name, (centre, direction), inliers = diagonal, *selected
+    else:
+        name, (centre, direction), inliers = max(valid, key=lambda fit: len(fit[2]))
     direction = direction.copy()
     if direction[0] < -1e-8 or (abs(direction[0]) <= 1e-8 and direction[1] < 0):
         direction *= -1
@@ -114,9 +144,18 @@ def blade_pca(rgb, selection, *, num_points=12, sample_fraction=0.9,
         fit_end = (guard[0] - x1) if guard is not None else 0.9 * (x2 - x1)
         fit_nms[:, int(np.floor(np.clip(fit_end, 0, x2 - x1))):] = 0
     fits = fit_diagonals(fit_nms, tol, thresh_ratio, n_iter)
+    guard_box, tip_box = guard, selection.get("tip_bbox_xyxy")
+    guard_tip_centres = None
+    if guard_box is not None and tip_box is not None:
+        guard_tip_centres = [
+            np.array([(box[0] + box[2]) / 2 - x1, (box[1] + box[3]) / 2 - y1])
+            for box in (guard_box, tip_box)
+        ]
+    diagonal = choose_diagonal(fits, fit_nms, crop.shape, guard_tip_centres)
     try:
         local_points, diagonal = sample_line(
-            fits, crop.shape, selection["side"], num_points, sample_fraction, tip_percentile
+            fits, crop.shape, selection["side"], num_points, sample_fraction,
+            tip_percentile, diagonal,
         )
     except RuntimeError as error:
         raise RuntimeError(f"{selection['side']} at source frame {selection['source_frame']}: {error}") from error

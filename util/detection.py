@@ -109,6 +109,7 @@ def search_blades(detector, indexed_rgb_frames, *, max_frames=30, stop_confidenc
         for blade in blades:
             guard, tip = find_guard_and_tip(blade, detections)
             blade["guard_bbox_xyxy"] = guard["bbox_xyxy"] if guard is not None else None
+            blade["tip_bbox_xyxy"] = tip["bbox_xyxy"] if tip is not None else None
             blade["complete"] = guard is not None and tip is not None
             blade["candidate_id"] = len(candidates)
             candidates.append(blade)
