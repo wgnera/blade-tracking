@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from .detection import search_blades
+from .overlay import LINE_THICKNESS, POINT_INNER_RADIUS, POINT_OUTER_RADIUS
 from .traces import visible_trace_segments
 
 
@@ -183,7 +184,7 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
                         start = tuple(int(round(value)) for value in first)
                         end = tuple(int(round(value)) for value in second)
                         cv2.line(annotated, start, end,
-                                 tuple(int(c) for c in colors[tip_id]), 2, cv2.LINE_AA)
+                                 tuple(int(c) for c in colors[tip_id]), LINE_THICKNESS, cv2.LINE_AA)
             if point_group_ids is not None:
                 for group_id in range(blade_group_count):
                     group_points = np.flatnonzero(np.asarray(point_group_ids) == group_id)
@@ -197,12 +198,13 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
                             start = tuple(int(round(value)) for value in first)
                             end = tuple(int(round(value)) for value in second)
                             cv2.line(annotated, start, end,
-                                     tuple(int(c) for c in colors[first_id]), 2, cv2.LINE_AA)
+                                     tuple(int(c) for c in colors[first_id]), LINE_THICKNESS, cv2.LINE_AA)
             for i, (x, y) in enumerate(tracks_xy[t]):
                 if visible[t, i] and np.isfinite([x, y]).all() and 0 <= x < width and 0 <= y < height:
                     centre = (int(round(x)), int(round(y)))
-                    cv2.circle(annotated, centre, 5, (0, 0, 0), -1)
-                    cv2.circle(annotated, centre, 3, tuple(int(c) for c in colors[i]), -1)
+                    cv2.circle(annotated, centre, POINT_OUTER_RADIUS, (0, 0, 0), -1)
+                    cv2.circle(annotated, centre, POINT_INNER_RADIUS,
+                               tuple(int(c) for c in colors[i]), -1)
             cv2.putText(annotated, f"Source frame {source_indices[t]}", (15, 30),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
             annotated = cv2.copyMakeBorder(annotated, 0, height % 2, 0, width % 2,

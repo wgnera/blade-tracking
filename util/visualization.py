@@ -2,12 +2,31 @@
 
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
-from matplotlib.patches import Rectangle
+from matplotlib.patches import Circle, Rectangle
 import numpy as np
 
+from .overlay import LINE_THICKNESS, POINT_INNER_RADIUS, POINT_OUTER_RADIUS
 from .traces import visible_trace_segments
 
 SIDE_COLORS = {"left": "deepskyblue", "right": "orange"}
+
+
+def _plot_source_pixel_line(ax, first, second, color):
+    line, = ax.plot([first[0], second[0]], [first[1], second[1]], color=color,
+                    linewidth=1, solid_capstyle="round")
+    return line
+
+
+def _match_source_pixel_line_width(ax, line):
+    transform = ax.transData.get_affine().get_matrix()
+    pixels_per_data_unit = (np.linalg.norm(transform[:2, 0])
+                            + np.linalg.norm(transform[:2, 1])) / 2
+    line.set_linewidth(LINE_THICKNESS * pixels_per_data_unit * 72 / ax.figure.dpi)
+
+
+def _plot_video_style_point(ax, xy, color):
+    ax.add_patch(Circle(xy, POINT_OUTER_RADIUS, facecolor="black", edgecolor="none"))
+    ax.add_patch(Circle(xy, POINT_INNER_RADIUS, facecolor=color, edgecolor="none"))
 
 
 def point_colors_for_groups(point_group_ids):
@@ -161,6 +180,7 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
     in_frame = ((xy >= 0) & (xy <= [frames.shape[2] - 1, frames.shape[1] - 1])).all(axis=1)
     valid = visible[inspect_frame] & finite & in_frame
     hidden = ~visible[inspect_frame] & finite & in_frame
+    source_pixel_lines = []
     for group_id, selection in enumerate(selected_boxes):
         group_point_ids = np.flatnonzero(point_group_ids == group_id)
         if len(group_point_ids):
@@ -168,14 +188,16 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
             for first, second in visible_trace_segments(
                     trace_tracks_xy, visible, tip_id, inspect_frame,
                     selection["query_frame"], reference_mean_xy):
-                ax.plot([first[0], second[0]], [first[1], second[1]],
-                        color=point_colors[tip_id], linewidth=2.2, alpha=0.8)
+                source_pixel_lines.append(
+                    _plot_source_pixel_line(ax, first, second, point_colors[tip_id])
+                )
         for first_id, second_id in zip(group_point_ids[:-1], group_point_ids[1:]):
             if valid[first_id] and valid[second_id]:
-                ax.plot(xy[[first_id, second_id], 0], xy[[first_id, second_id], 1],
-                        color=point_colors[first_id], linewidth=1.5)
-    ax.scatter(xy[valid, 0], xy[valid, 1], c="black", s=100, linewidths=0)
-    ax.scatter(xy[valid, 0], xy[valid, 1], c=point_colors[valid], s=36, linewidths=0)
+                source_pixel_lines.append(
+                    _plot_source_pixel_line(ax, xy[first_id], xy[second_id], point_colors[first_id])
+                )
+    for point_id in np.flatnonzero(valid):
+        _plot_video_style_point(ax, xy[point_id], point_colors[point_id])
     ax.scatter(xy[hidden, 0], xy[hidden, 1], c="red", marker="x", s=40)
     ax.set(xlim=(0, frames.shape[2]-1), ylim=(frames.shape[1]-1, 0),
            title=f"Tracking: source frame {source_indices[inspect_frame]}")
@@ -198,4 +220,8 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
     axes[1].set(xlabel="Source frame", ylabel="Visible query points", ylim=(0, max_count+1), title="Tracking visibility")
     axes[1].legend()
     plt.tight_layout()
+    fig.canvas.draw()
+    for line in source_pixel_lines:
+        _match_source_pixel_line_width(ax, line)
+    fig.canvas.draw()
     plt.show()
