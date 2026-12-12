@@ -151,8 +151,14 @@ def track_video(tracker, frames, query_array, device, batch_size=8):
 
 def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_indices,
                  point_group_ids=None, blade_group_count=2, tip_query_frames=None,
-                 trace_tracks_xy=None, reference_mean_xy=None):
-    """Export blade samples and persistent last-point traces with frame labels."""
+                 trace_tracks_xy=None, reference_mean_xy=None,
+                 trace_requires_visibility=True, draw_inferred=False):
+    """Export blade samples and persistent last-point traces with frame labels.
+
+    draw_inferred: also draw invisible (inferred) points as hollow rings and
+    connect them in the blade polylines. Combine with
+    trace_requires_visibility=False for a gap-free tip trace.
+    """
     import imageio.v2 as imageio
 
     path = Path(path)
@@ -178,7 +184,7 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
             for tip_id, query_frame in zip(tip_point_ids, tip_query_frames):
                 for first, second in visible_trace_segments(
                     trace_tracks_xy, visible, tip_id, t, query_frame,
-                    reference_mean_xy):
+                    reference_mean_xy, require_visible=trace_requires_visibility):
                     if (np.all(first >= 0) and np.all(first <= [width - 1, height - 1])
                             and np.all(second >= 0) and np.all(second <= [width - 1, height - 1])):
                         start = tuple(int(round(value)) for value in first)
@@ -191,7 +197,7 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
                     for first_id, second_id in zip(group_points[:-1], group_points[1:]):
                         first = tracks_xy[t, first_id]
                         second = tracks_xy[t, second_id]
-                        if (visible[t, first_id] and visible[t, second_id]
+                        if ((draw_inferred or (visible[t, first_id] and visible[t, second_id]))
                                 and np.isfinite(first).all() and np.isfinite(second).all()
                                 and np.all(first >= 0) and np.all(first <= [width - 1, height - 1])
                                 and np.all(second >= 0) and np.all(second <= [width - 1, height - 1])):
@@ -200,11 +206,16 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
                             cv2.line(annotated, start, end,
                                      tuple(int(c) for c in colors[first_id]), LINE_THICKNESS, cv2.LINE_AA)
             for i, (x, y) in enumerate(tracks_xy[t]):
-                if visible[t, i] and np.isfinite([x, y]).all() and 0 <= x < width and 0 <= y < height:
-                    centre = (int(round(x)), int(round(y)))
+                if not (np.isfinite([x, y]).all() and 0 <= x < width and 0 <= y < height):
+                    continue
+                centre = (int(round(x)), int(round(y)))
+                if visible[t, i]:
                     cv2.circle(annotated, centre, POINT_OUTER_RADIUS, (0, 0, 0), -1)
                     cv2.circle(annotated, centre, POINT_INNER_RADIUS,
                                tuple(int(c) for c in colors[i]), -1)
+                elif draw_inferred:  # inferred position: hollow ring
+                    cv2.circle(annotated, centre, POINT_OUTER_RADIUS,
+                               tuple(int(c) for c in colors[i]), 1, cv2.LINE_AA)
             cv2.putText(annotated, f"Source frame {source_indices[t]}", (15, 30),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
             annotated = cv2.copyMakeBorder(annotated, 0, height % 2, 0, width % 2,
@@ -216,7 +227,7 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
 def save_results(output_dir, *, query_array, selected_boxes, point_group_ids, tracks_xy,
                  visible, source_indices, frames_shape, original_size, pca_results, metadata,
                  group_names=("left", "right"), trace_tracks_xy=None,
-                 reference_mean_xy=None):
+                 reference_mean_xy=None, inferred_tracks_xy=None):
     """Save trajectories, query times, PCA evidence and JSON experiment settings."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -236,6 +247,9 @@ def save_results(output_dir, *, query_array, selected_boxes, point_group_ids, tr
     if reference_mean_xy is not None:
         trace_data["reference_mean_xy"] = reference_mean_xy
         trace_data["reference_mean_original_xy"] = (reference_mean_xy + 0.5) * scale - 0.5
+    if inferred_tracks_xy is not None:
+        trace_data["tracks_inferred_xy"] = inferred_tracks_xy
+        trace_data["tracks_inferred_original_xy"] = (inferred_tracks_xy + 0.5) * scale - 0.5
     np.savez_compressed(
         output_dir / "blade_tracks.npz", queries=query_array,
         bbox_xyxy=np.array([c["bbox_xyxy"] for c in selected_boxes]),
