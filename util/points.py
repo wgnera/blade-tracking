@@ -79,7 +79,8 @@ def choose_diagonal(fits, nms, image_shape, guard_tip_centres=None):
     ) if (inliers := fits[name][1]).size else 0.0)
 
 
-def sample_line(fits, image_shape, side, k=12, frac=0.9, tip_pct=98, diagonal=None):
+def sample_line(fits, image_shape, side, k=12, sample_length_fraction=0.9,
+                tip_pct=98, diagonal=None):
     """Sample the selected PCA fit from its tip percentile toward the other end.
 
     Projection along the principal axis handles vertical blades without dividing
@@ -87,8 +88,8 @@ def sample_line(fits, image_shape, side, k=12, frac=0.9, tip_pct=98, diagonal=No
     queries remain inside the image. Samples lie on a fitted line, not edge pixels.
     """
     if (side not in ("left", "right") or not isinstance(k, int) or k < 2
-            or not 0 < frac <= 1 or not 50 < tip_pct <= 100):
-        raise ValueError("Require side left/right, integer k >= 2, 0 < frac <= 1 and 50 < tip_pct <= 100.")
+            or not 0 < sample_length_fraction <= 1 or not 50 < tip_pct <= 100):
+        raise ValueError("Require side left/right, integer k >= 2, 0 < sample_length_fraction <= 1 and 50 < tip_pct <= 100.")
     valid = [(name, line, inliers) for name, (line, inliers) in fits.items() if line is not None]
     if not valid:
         raise RuntimeError("No PCA fit has two usable edge pixels. Adjust PCA_SETTINGS or the selected ROI.")
@@ -116,15 +117,39 @@ def sample_line(fits, image_shape, side, k=12, frac=0.9, tip_pct=98, diagonal=No
         raise RuntimeError("PCA fit has no usable span inside the ROI.")
     tip = float(np.percentile(projection, tip_pct if side == "left" else 100 - tip_pct))
     other = float(projection.min() if side == "left" else projection.max())
-    far = tip + frac * (other - tip)
+    far = tip + sample_length_fraction * (other - tip)
     samples = centre + np.linspace(far, tip, k)[:, None] * direction
     samples = np.clip(samples, [0, 0], [width - 1, height - 1])
     return samples.astype(np.float32), name
 
 
-def blade_pca(rgb, selection, *, num_points=12, sample_fraction=0.9,
+def blend_line_samples_with_nms(line_points, nms, *, max_distance=5.0,
+                                nms_weight=0.5,
+                                thresh_ratio=0.05):
+    """Blend line samples toward nearby NMS means by nms_weight in [0, 1]."""
+    if max_distance < 0 or not 0 <= nms_weight <= 1:
+        raise ValueError("Require max_distance >= 0 and 0 <= nms_weight <= 1.")
+    if not 0 <= thresh_ratio < 1:
+        raise ValueError("Require 0 <= thresh_ratio < 1.")
+
+    line_points = np.asarray(line_points, dtype=np.float32)
+    ys, xs = np.nonzero(nms > thresh_ratio * nms.max())
+    edge_points = np.column_stack((xs, ys)).astype(np.float32)
+    blended = line_points.copy()
+    for index, line_point in enumerate(line_points):
+        if not len(edge_points):
+            break
+        nearby = edge_points[np.linalg.norm(edge_points - line_point, axis=1) <= max_distance]
+        if len(nearby):
+            edge_mean = nearby.mean(axis=0)
+            blended[index] = (1 - nms_weight) * line_point + nms_weight * edge_mean
+    return blended
+
+
+def blade_pca(rgb, selection, *, num_points=12, sample_length_fraction=0.9,
               tip_percentile=98, ksize=3, blur_sigma=1.0, tol=10.0,
-              thresh_ratio=0.05, n_iter=2):
+              thresh_ratio=0.05, n_iter=2, nms_max_distance=5.0,
+              nms_point_weight=0.5):
     """Extract a clipped ROI, fit both diagonals and return global query points."""
     height, width = rgb.shape[:2]
     x1, y1, x2, y2 = (int(round(v)) for v in selection["bbox_xyxy"])
@@ -153,14 +178,20 @@ def blade_pca(rgb, selection, *, num_points=12, sample_fraction=0.9,
         ]
     diagonal = choose_diagonal(fits, fit_nms, crop.shape, guard_tip_centres)
     try:
-        local_points, diagonal = sample_line(
-            fits, crop.shape, selection["side"], num_points, sample_fraction,
+        line_points, diagonal = sample_line(
+            fits, crop.shape, selection["side"], num_points, sample_length_fraction,
             tip_percentile, diagonal,
+        )
+        local_points = blend_line_samples_with_nms(
+            line_points, fit_nms, max_distance=nms_max_distance,
+            nms_weight=nms_point_weight,
+            thresh_ratio=thresh_ratio,
         )
     except RuntimeError as error:
         raise RuntimeError(f"{selection['side']} at source frame {selection['source_frame']}: {error}") from error
     return {"crop_xyxy": [x1, y1, x2, y2], "gray": gray, "magnitude": magnitude,
             "nms": nms, "fits": fits, "diagonal": diagonal,
+            "line_points_xy": line_points + np.array([x1, y1], dtype=np.float32),
             "points_xy": local_points + np.array([x1, y1], dtype=np.float32)}
 
 
