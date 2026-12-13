@@ -1,4 +1,4 @@
-"""Sobel/NMS and diagonal-seeded PCA, adapted from Andris/tracking."""
+"""Sobel/NMS and diagonal-seeded PCA."""
 
 import cv2
 import numpy as np

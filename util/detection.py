@@ -1,4 +1,4 @@
-"""Andris's per-side blade selection, extended to a bounded sequential search."""
+"""Blade detection and per-side blade selection."""
 
 import numpy as np
 
@@ -111,7 +111,6 @@ def search_blades(detector, indexed_rgb_frames, *, max_frames=30, stop_confidenc
             blade["guard_bbox_xyxy"] = guard["bbox_xyxy"] if guard is not None else None
             blade["tip_bbox_xyxy"] = tip["bbox_xyxy"] if tip is not None else None
             blade["complete"] = guard is not None and tip is not None
-            blade["candidate_id"] = len(candidates)
             candidates.append(blade)
         selected = select_blades(candidates)
         history.append({

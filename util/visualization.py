@@ -1,11 +1,11 @@
-"""Emma's diagnostic plots, adapted for independent query frames and PCA."""
+"""Diagnostic and explanatory plots."""
 
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 from matplotlib.patches import Circle, Rectangle
 import numpy as np
 
-from .overlay import LINE_THICKNESS, POINT_INNER_RADIUS, POINT_OUTER_RADIUS
+from .overlay_sizes import LINE_THICKNESS, POINT_INNER_RADIUS, POINT_OUTER_RADIUS
 from .traces import visible_trace_segments
 
 SIDE_COLORS = {"left": "deepskyblue", "right": "orange"}

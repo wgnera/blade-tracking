@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 from .detection import search_blades
-from .overlay import LINE_THICKNESS, POINT_INNER_RADIUS, POINT_OUTER_RADIUS
+from .overlay_sizes import LINE_THICKNESS, POINT_INNER_RADIUS, POINT_OUTER_RADIUS
 from .traces import visible_trace_segments
 
 
@@ -227,7 +227,7 @@ def export_video(path, frames, tracks_xy, visible, point_colors, fps, source_ind
 def save_results(output_dir, *, query_array, selected_boxes, point_group_ids, tracks_xy,
                  visible, source_indices, frames_shape, original_size, pca_results, metadata,
                  group_names=("left", "right"), trace_tracks_xy=None,
-                 reference_mean_xy=None, inferred_tracks_xy=None):
+                 reference_mean_xy=None):
     """Save trajectories, query times, PCA evidence and JSON experiment settings."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -247,9 +247,6 @@ def save_results(output_dir, *, query_array, selected_boxes, point_group_ids, tr
     if reference_mean_xy is not None:
         trace_data["reference_mean_xy"] = reference_mean_xy
         trace_data["reference_mean_original_xy"] = (reference_mean_xy + 0.5) * scale - 0.5
-    if inferred_tracks_xy is not None:
-        trace_data["tracks_inferred_xy"] = inferred_tracks_xy
-        trace_data["tracks_inferred_original_xy"] = (inferred_tracks_xy + 0.5) * scale - 0.5
     np.savez_compressed(
         output_dir / "blade_tracks.npz", queries=query_array,
         bbox_xyxy=np.array([c["bbox_xyxy"] for c in selected_boxes]),
