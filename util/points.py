@@ -23,17 +23,31 @@ def sobel_nms(gray, ksize=3, blur_sigma=1.0):
     return magnitude, np.where(keep, magnitude, 0)
 
 
-def fit_diagonals(nms, tol=10.0, thresh_ratio=0.05, n_iter=2):
-    """Iteratively fit edge pixels near each ROI diagonal with PCA."""
+def diagonal_seeds(height, width):
+    """Origin and direction of each ROI diagonal ("\\" and "/")."""
+    return {
+        "\\": (np.array([0., 0.]), np.array([width, height], dtype=float)),
+        "/": (np.array([0., height]), np.array([width, -height], dtype=float)),
+    }
+
+
+def fit_diagonals(nms, tol=10.0, thresh_ratio=0.05, n_iter=2, diagonals=None):
+    """Iteratively fit edge pixels near each ROI diagonal with PCA.
+
+    diagonals optionally restricts the fit to some of the diagonals ("\\", "/");
+    by default both are fitted.
+    """
     if tol <= 0 or not 0 <= thresh_ratio < 1 or not isinstance(n_iter, int) or n_iter < 1:
         raise ValueError("Use tol > 0, 0 <= thresh_ratio < 1 and integer n_iter >= 1.")
     height, width = nms.shape
     ys, xs = np.nonzero(nms > thresh_ratio * nms.max())
     points = np.column_stack((xs, ys)).astype(np.float64)
-    seeds = {
-        "\\": (np.array([0., 0.]), np.array([width, height], dtype=float)),
-        "/": (np.array([0., height]), np.array([width, -height], dtype=float)),
-    }
+    seeds = diagonal_seeds(height, width)
+    if diagonals is not None:
+        unknown = set(diagonals) - set(seeds)
+        if unknown or not len(diagonals):
+            raise ValueError(f"diagonals must be a non-empty subset of {list(seeds)}.")
+        seeds = {name: seeds[name] for name in diagonals}
     fits = {}
     for name, (origin, direction) in seeds.items():
         line = None
@@ -56,15 +70,15 @@ def fit_diagonals(nms, tol=10.0, thresh_ratio=0.05, n_iter=2):
 
 
 def choose_diagonal(fits, nms, image_shape, guard_tip_centres=None):
-    """Choose the guard-tip diagonal, or the valid fit with strongest NMS response."""
+    """Choose the guard-tip diagonal, or the valid fit with strongest NMS response.
+
+    With guard_tip_centres the choice depends only on the geometry, so fits may
+    be None and the diagonal can be chosen before any fitting is done.
+    """
     height, width = image_shape[:2]
-    seeds = {
-        "\\": (np.array([0.0, 0.0]), np.array([width, height], dtype=float)),
-        "/": (np.array([0.0, height]), np.array([width, -height], dtype=float)),
-    }
     if guard_tip_centres is not None:
         errors = {}
-        for name, (origin, direction) in seeds.items():
+        for name, (origin, direction) in diagonal_seeds(height, width).items():
             direction = direction / np.linalg.norm(direction)
             offsets = np.asarray(guard_tip_centres, dtype=float) - origin
             distances = np.abs(offsets[:, 0] * direction[1] - offsets[:, 1] * direction[0])
@@ -125,8 +139,12 @@ def sample_line(fits, image_shape, side, k=12, sample_length_fraction=0.9,
 
 def blend_line_samples_with_nms(line_points, nms, *, max_distance=5.0,
                                 nms_weight=0.5,
-                                thresh_ratio=0.05):
-    """Blend line samples toward nearby NMS means by nms_weight in [0, 1]."""
+                                thresh_ratio=0.05, return_means=False):
+    """Blend line samples toward nearby NMS means by nms_weight in [0, 1].
+
+    With return_means=True also return the NMS mean of every sample (NaN where
+    no edge pixel lies within max_distance).
+    """
     if max_distance < 0 or not 0 <= nms_weight <= 1:
         raise ValueError("Require max_distance >= 0 and 0 <= nms_weight <= 1.")
     if not 0 <= thresh_ratio < 1:
@@ -136,14 +154,16 @@ def blend_line_samples_with_nms(line_points, nms, *, max_distance=5.0,
     ys, xs = np.nonzero(nms > thresh_ratio * nms.max())
     edge_points = np.column_stack((xs, ys)).astype(np.float32)
     blended = line_points.copy()
+    means = np.full_like(line_points, np.nan)
     for index, line_point in enumerate(line_points):
         if not len(edge_points):
             break
         nearby = edge_points[np.linalg.norm(edge_points - line_point, axis=1) <= max_distance]
         if len(nearby):
             edge_mean = nearby.mean(axis=0)
+            means[index] = edge_mean
             blended[index] = (1 - nms_weight) * line_point + nms_weight * edge_mean
-    return blended
+    return (blended, means) if return_means else blended
 
 
 def blade_pca(rgb, selection, *, num_points=12, sample_length_fraction=0.9,
@@ -168,7 +188,6 @@ def blade_pca(rgb, selection, *, num_points=12, sample_length_fraction=0.9,
     else:
         fit_end = (guard[0] - x1) if guard is not None else 0.9 * (x2 - x1)
         fit_nms[:, int(np.floor(np.clip(fit_end, 0, x2 - x1))):] = 0
-    fits = fit_diagonals(fit_nms, tol, thresh_ratio, n_iter)
     guard_box, tip_box = guard, selection.get("tip_bbox_xyxy")
     guard_tip_centres = None
     if guard_box is not None and tip_box is not None:
@@ -176,22 +195,34 @@ def blade_pca(rgb, selection, *, num_points=12, sample_length_fraction=0.9,
             np.array([(box[0] + box[2]) / 2 - x1, (box[1] + box[3]) / 2 - y1])
             for box in (guard_box, tip_box)
         ]
-    diagonal = choose_diagonal(fits, fit_nms, crop.shape, guard_tip_centres)
+    if guard_tip_centres is not None:
+        # Guard and tip define the diagonal: fit only that one.
+        diagonal = choose_diagonal(None, fit_nms, crop.shape, guard_tip_centres)
+        fits = fit_diagonals(fit_nms, tol, thresh_ratio, n_iter, diagonals=[diagonal])
+        diagonal_basis = "guard_tip"
+    else:
+        fits = fit_diagonals(fit_nms, tol, thresh_ratio, n_iter)
+        diagonal = choose_diagonal(fits, fit_nms, crop.shape)
+        diagonal_basis = "nms_response"
     try:
         line_points, diagonal = sample_line(
             fits, crop.shape, selection["side"], num_points, sample_length_fraction,
             tip_percentile, diagonal,
         )
-        local_points = blend_line_samples_with_nms(
+        local_points, local_means = blend_line_samples_with_nms(
             line_points, fit_nms, max_distance=nms_max_distance,
             nms_weight=nms_point_weight,
-            thresh_ratio=thresh_ratio,
+            thresh_ratio=thresh_ratio, return_means=True,
         )
     except RuntimeError as error:
         raise RuntimeError(f"{selection['side']} at source frame {selection['source_frame']}: {error}") from error
     return {"crop_xyxy": [x1, y1, x2, y2], "gray": gray, "magnitude": magnitude,
             "nms": nms, "fits": fits, "diagonal": diagonal,
+            "diagonal_basis": diagonal_basis,
+            "fit_nms": fit_nms, "nms_max_distance": nms_max_distance,
+            "nms_point_weight": nms_point_weight,
             "line_points_xy": line_points + np.array([x1, y1], dtype=np.float32),
+            "nms_means_xy": local_means + np.array([x1, y1], dtype=np.float32),
             "points_xy": local_points + np.array([x1, y1], dtype=np.float32)}
 
 

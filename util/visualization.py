@@ -97,31 +97,77 @@ def plot_selections(frames, selected_boxes):
     plt.show()
 
 
-def plot_pca(frames, selected_boxes, pca_results):
-    """Show gray/magnitude/NMS, then both diagonal fits with their inliers."""
+DIAGONAL_BASIS = {"guard_tip": "guard + tip", "nms_response": "strongest NMS response"}
+
+
+def plot_blade_sampling(frames, selected_boxes, pca_results):
+    """Show the sampling pipeline of each blade, one plot after another.
+
+    1. gray ROI, Sobel magnitude and NMS
+    2. the fitted diagonal(s) with their inliers
+    3. line samples, the disc searched for NMS points, their mean and the final point
+    """
     for selection in selected_boxes:
-        result = pca_results[selection["side"]]
+        side = selection["side"]
+        name = side.title()
+        result = pca_results[side]
+        basis = DIAGONAL_BASIS[result["diagonal_basis"]]
+        x1, y1, x2, y2 = result["crop_xyxy"]
+        crop = frames[selection["query_frame"], y1:y2, x1:x2]
+
         fig, axes = plt.subplots(1, 3, figsize=(16, 4))
         for ax, key, title in zip(axes, ("gray", "magnitude", "nms"),
                                   ("Gray ROI", "Sobel magnitude", "After NMS")):
             ax.imshow(result[key], cmap="gray")
-            ax.set_title(f"{selection['side'].title()}: {title}")
+            ax.set_title(f"{name}: {title}")
             ax.axis("off")
         plt.tight_layout()
         plt.show()
-        x1, y1, x2, y2 = result["crop_xyxy"]
-        crop = frames[selection["query_frame"], y1:y2, x1:x2]
-        fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-        for ax, (diagonal, (line, inliers)) in zip(axes, result["fits"].items()):
+
+        fits = result["fits"]
+        fig, axes = plt.subplots(1, len(fits), figsize=(7*len(fits), 5), squeeze=False)
+        for ax, (diagonal, (line, inliers)) in zip(axes[0], fits.items()):
             ax.imshow(crop)
             ax.scatter(inliers[:, 0], inliers[:, 1], s=6, c="yellow")
             if line is not None:
                 centre, direction = line
                 ends = centre + np.array([-1, 1])[:, None] * np.hypot(*crop.shape[:2]) * direction
                 ax.plot(ends[:, 0], ends[:, 1], color="cyan", linewidth=2)
-            chosen = " — selected" if diagonal == result["diagonal"] else ""
+            chosen = f" — selected ({basis})" if diagonal == result["diagonal"] else ""
             ax.set(xlim=(0, crop.shape[1]-1), ylim=(crop.shape[0]-1, 0),
-                   title=f"{selection['side'].title()}: diagonal {diagonal}, {len(inliers)} inliers{chosen}")
+                   title=f"{name}: diagonal {diagonal}, {len(inliers)} inliers{chosen}")
+        plt.tight_layout()
+        plt.show()
+
+        extent = (x1-0.5, x2-0.5, y2-0.5, y1-0.5)
+        radius, weight = result["nms_max_distance"], result["nms_point_weight"]
+        samples, means, finals = (result["line_points_xy"], result["nms_means_xy"],
+                                  result["points_xy"])
+        has_mean = np.isfinite(means).all(axis=1)
+        centre, direction = result["fits"][result["diagonal"]][0]
+        line_ends = (centre + np.array([x1, y1])
+                     + np.array([-1, 1])[:, None] * np.hypot(*crop.shape[:2]) * direction)
+        fig, axes = plt.subplots(1, 2, figsize=(16, 6))
+        for ax, (background, cmap, kind) in zip(axes, (
+                (result["fit_nms"], "gray", "NMS edges"), (crop, None, "image"))):
+            ax.imshow(background, cmap=cmap, interpolation="nearest", extent=extent)
+            for sample in samples:
+                ax.add_patch(Circle(sample, radius, facecolor="yellow",
+                                    edgecolor="none", alpha=0.5))
+            ax.plot(line_ends[:, 0], line_ends[:, 1], color="cyan", linewidth=1,
+                    label="fit line", zorder=2)
+            ax.scatter(samples[:, 0], samples[:, 1], marker="o", s=20, c="cyan",
+                       edgecolors="black", linewidths=0.6, label="line sample", zorder=3)
+            ax.scatter(means[has_mean, 0], means[has_mean, 1], marker="o", s=20, c="yellow",
+                       edgecolors="black", linewidths=0.6,
+                       label="mean of NMS points in disc", zorder=4)
+            ax.scatter(finals[:, 0], finals[:, 1], marker="+", s=50, c="lime",
+                       linewidths=1.2, label=f"final point (NMS weight {weight:g})", zorder=5)
+            ax.set(xlim=(x1-0.5, x2-0.5), ylim=(y2-0.5, y1-0.5),
+                   title=(f"{name}: NMS blending ({kind}), disc radius {radius:g} px — "
+                          f"diagonal {result['diagonal']} selected ({basis})"),
+                   xlabel="x (pixels)", ylabel="y (pixels)")
+        axes[0].legend(loc="upper right", fontsize=8)
         plt.tight_layout()
         plt.show()
 
