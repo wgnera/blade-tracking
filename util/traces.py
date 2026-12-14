@@ -49,16 +49,16 @@ def reference_relative_trace_tracks(tracks_xy, visible, point_group_ids,
     if len(reference_ids) == 0:
         raise ValueError("No points belong to the reference group.")
     reference_xy = tracks[:, reference_ids]
-    reference_visible = visible[:, reference_ids] & np.isfinite(reference_xy).all(axis=2)
-    counts = reference_visible.sum(axis=1)
+    reference_valid = np.isfinite(reference_xy).all(axis=2)
+    counts = reference_valid.sum(axis=1)
     reference_means = np.full((len(tracks), 2), np.nan, dtype=np.float32)
     valid_frames = counts > 0
     reference_means[valid_frames] = (
-        np.where(reference_visible[..., None], reference_xy, 0).sum(axis=1)[valid_frames]
+        np.where(reference_valid[..., None], reference_xy, 0).sum(axis=1)[valid_frames]
         / counts[valid_frames, None]
     )
     if not np.isfinite(reference_means[reference_frame]).all():
-        raise ValueError("No visible reference points at the reference query frame.")
+        raise ValueError("No valid reference points at the reference query frame.")
     reference_means = smooth_reference_means(reference_means, smoothing_window)
 
     trace_tracks = tracks.copy()
