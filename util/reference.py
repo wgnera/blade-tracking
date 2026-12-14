@@ -5,7 +5,7 @@ import numpy as np
 
 
 def build_sift_reference_queries(frames, selected_boxes, *, strength_percentile=75,
-                                 max_points=100):
+                                 max_points=32):
     """Detect strong SIFT features in the central gap on the first query frame."""
     if len(selected_boxes) != 2 or {box["side"] for box in selected_boxes} != {"left", "right"}:
         raise ValueError("Reference region requires one selected left and right blade box.")
@@ -25,7 +25,7 @@ def build_sift_reference_queries(frames, selected_boxes, *, strength_percentile=
 
     x1 = int(np.floor(gap_left + 0.05 * gap_width))
     x2 = int(np.ceil(gap_left + 0.95 * gap_width))
-    y1 = 0
+    y1 = int(np.floor(0.25 * height))
     y2 = int(np.floor(0.75 * height))
     x1, x2 = (int(value) for value in np.clip([x1, x2], 0, width))
     y1, y2 = (int(value) for value in np.clip([y1, y2], 0, height))
