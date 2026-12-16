@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "frame_id": "genova_epee_clip1_000046",
+  "coordinate_system": "original source pixels",
+  "manifest_sha256": "4a8b5f9ed38c8e560a764d449e5be6733323302dae15efa30e6652aaad6f1e7c",
+  "blades": {
+    "left": {
+      "status": "unobservable",
+      "tip_visible": true,
+      "reason": "blur",
+      "points": []
+    },
+    "right": {
+      "status": "unobservable",
+      "tip_visible": true,
+      "reason": "blur",
+      "points": []
+    }
+  }
+}

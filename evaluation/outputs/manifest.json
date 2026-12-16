@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "sampling": "Five explicitly named epee clips; four opening frames each; preserve eligible manual annotations, then fill by maximum frame separation, without detector results",
+  "criteria": {
+    "video_glob": "*epee*.mp4",
+    "opening_seconds": 1.0,
+    "opening_frame_count": null,
+    "frames_per_video": 4
+  },
+  "frames": [
+    {
+      "id": "Olympic_epee_clip1_000000",
+      "video": "assets/Olympic_epee_clip1.mp4",
+      "video_sha256": "56a777938b22a1e96da43b4dbd56117cfd5f11ae697744e17d027915f9b78765",
+      "source_frame": 0,
+      "timestamp_seconds": 0.0,
+      "width": 1920,
+      "height": 1080,
+      "image": "frames/Olympic_epee_clip1_000000.png"
+    },
+    {
+      "id": "Olympic_epee_clip1_000006",
+      "video": "assets/Olympic_epee_clip1.mp4",
+      "video_sha256": "56a777938b22a1e96da43b4dbd56117cfd5f11ae697744e17d027915f9b78765",
+      "source_frame": 6,
+      "timestamp_seconds": 0.24,
+      "width": 1920,
+      "height": 1080,
+      "image": "frames/Olympic_epee_clip1_000006.png"
+    },
+    {
+      "id": "Olympic_epee_clip1_000012",
+      "video": "assets/Olympic_epee_clip1.mp4",
+      "video_sha256": "56a777938b22a1e96da43b4dbd56117cfd5f11ae697744e17d027915f9b78765",
+      "source_frame": 12,
+      "timestamp_seconds": 0.48,
+      "width": 1920,
+      "height": 1080,
+      "image": "frames/Olympic_epee_clip1_000012.png"
+    },
+    {
+      "id": "Olympic_epee_clip1_000024",
+      "video": "assets/Olympic_epee_clip1.mp4",
+      "video_sha256": "56a777938b22a1e96da43b4dbd56117cfd5f11ae697744e17d027915f9b78765",
+      "source_frame": 24,
+      "timestamp_seconds": 0.96,
+      "width": 1920,
+      "height": 1080,
+      "image": "frames/Olympic_epee_clip1_000024.png"
+    },
+    {
+      "id": "Olympic_epee_clip2_000000",
+      "video": "assets/Olympic_epee_clip2.mp4",
+      "video_sha256": "8015785429eb119103d27da1b0468c16d7417758ebd0ab6296757d2f856b4c1e",
+      "source_frame": 0,
+      "timestamp_seconds": 0.0,
+      "width": 1920,
+      "height": 1078,
+      "image": "frames/Olympic_epee_clip2_000000.png"
+    },
+    {
+      "id": "Olympic_epee_clip2_000022",
+      "video": "assets/Olympic_epee_clip2.mp4",
+      "video_sha256": "8015785429eb119103d27da1b0468c16d7417758ebd0ab6296757d2f856b4c1e",
+      "source_frame": 22,
+      "timestamp_seconds": 0.44,
+      "width": 1920,
+      "height": 1078,
+      "image": "frames/Olympic_epee_clip2_000022.png"
+    },
+    {
+      "id": "Olympic_epee_clip2_000045",
+      "video": "assets/Olympic_epee_clip2.mp4",
+      "video_sha256": "8015785429eb119103d27da1b0468c16d7417758ebd0ab6296757d2f856b4c1e",
+      "source_frame": 45,
+      "timestamp_seconds": 0.9,
+      "width": 1920,
+      "height": 1078,
+      "image": "frames/Olympic_epee_clip2_000045.png"
+    },
+    {
+      "id": "Olympic_epee_clip2_000049",
+      "video": "assets/Olympic_epee_clip2.mp4",
+      "video_sha256": "8015785429eb119103d27da1b0468c16d7417758ebd0ab6296757d2f856b4c1e",
+      "source_frame": 49,
+      "timestamp_seconds": 0.98,
+      "width": 1920,
+      "height": 1078,
+      "image": "frames/Olympic_epee_clip2_000049.png"
+    },
+    {
+      "id": "genova_epee_clip1_000000",
+      "video": "assets/genova_epee_clip1.mp4",
+      "video_sha256": "ae5c3097456a3f289e077bbfbfe9ef8898b990577e1a06f796b3980e1e6cd917",
+      "source_frame": 0,
+      "timestamp_seconds": 0.0,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip1_000000.png"
+    },
+    {
+      "id": "genova_epee_clip1_000018",
+      "video": "assets/genova_epee_clip1.mp4",
+      "video_sha256": "ae5c3097456a3f289e077bbfbfe9ef8898b990577e1a06f796b3980e1e6cd917",
+      "source_frame": 18,
+      "timestamp_seconds": 0.3843760217983651,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip1_000018.png"
+    },
+    {
+      "id": "genova_epee_clip1_000037",
+      "video": "assets/genova_epee_clip1.mp4",
+      "video_sha256": "ae5c3097456a3f289e077bbfbfe9ef8898b990577e1a06f796b3980e1e6cd917",
+      "source_frame": 37,
+      "timestamp_seconds": 0.7901062670299728,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip1_000037.png"
+    },
+    {
+      "id": "genova_epee_clip1_000046",
+      "video": "assets/genova_epee_clip1.mp4",
+      "video_sha256": "ae5c3097456a3f289e077bbfbfe9ef8898b990577e1a06f796b3980e1e6cd917",
+      "source_frame": 46,
+      "timestamp_seconds": 0.9822942779291552,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip1_000046.png"
+    },
+    {
+      "id": "genova_epee_clip2_000000",
+      "video": "assets/genova_epee_clip2.mp4",
+      "video_sha256": "569019fc25b4cf8196e9133b197f7c379f7036d2527607ecfd75f4fad74cefc3",
+      "source_frame": 0,
+      "timestamp_seconds": 0.0,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip2_000000.png"
+    },
+    {
+      "id": "genova_epee_clip2_000011",
+      "video": "assets/genova_epee_clip2.mp4",
+      "video_sha256": "569019fc25b4cf8196e9133b197f7c379f7036d2527607ecfd75f4fad74cefc3",
+      "source_frame": 11,
+      "timestamp_seconds": 0.23436147443519617,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip2_000011.png"
+    },
+    {
+      "id": "genova_epee_clip2_000023",
+      "video": "assets/genova_epee_clip2.mp4",
+      "video_sha256": "569019fc25b4cf8196e9133b197f7c379f7036d2527607ecfd75f4fad74cefc3",
+      "source_frame": 23,
+      "timestamp_seconds": 0.4900285374554102,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip2_000023.png"
+    },
+    {
+      "id": "genova_epee_clip2_000046",
+      "video": "assets/genova_epee_clip2.mp4",
+      "video_sha256": "569019fc25b4cf8196e9133b197f7c379f7036d2527607ecfd75f4fad74cefc3",
+      "source_frame": 46,
+      "timestamp_seconds": 0.9800570749108204,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip2_000046.png"
+    },
+    {
+      "id": "genova_epee_clip3_000000",
+      "video": "assets/genova_epee_clip3.mp4",
+      "video_sha256": "aabc26a020eabb7c437eafbd4a4e3a46fa23ed27278e8db178efac1edce26d4f",
+      "source_frame": 0,
+      "timestamp_seconds": 0.0,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip3_000000.png"
+    },
+    {
+      "id": "genova_epee_clip3_000011",
+      "video": "assets/genova_epee_clip3.mp4",
+      "video_sha256": "aabc26a020eabb7c437eafbd4a4e3a46fa23ed27278e8db178efac1edce26d4f",
+      "source_frame": 11,
+      "timestamp_seconds": 0.23445664280031822,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip3_000011.png"
+    },
+    {
+      "id": "genova_epee_clip3_000023",
+      "video": "assets/genova_epee_clip3.mp4",
+      "video_sha256": "aabc26a020eabb7c437eafbd4a4e3a46fa23ed27278e8db178efac1edce26d4f",
+      "source_frame": 23,
+      "timestamp_seconds": 0.49022752585521084,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip3_000023.png"
+    },
+    {
+      "id": "genova_epee_clip3_000046",
+      "video": "assets/genova_epee_clip3.mp4",
+      "video_sha256": "aabc26a020eabb7c437eafbd4a4e3a46fa23ed27278e8db178efac1edce26d4f",
+      "source_frame": 46,
+      "timestamp_seconds": 0.9804550517104217,
+      "width": 4096,
+      "height": 2148,
+      "image": "frames/genova_epee_clip3_000046.png"
+    }
+  ]
+}

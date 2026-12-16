@@ -1,0 +1,9 @@
+{
+  "reason": "User confirmed right-blade manual points were selected backwards; reverse to guard-to-tip order",
+  "frames": [
+    "Olympic_epee_clip1_000012",
+    "Olympic_epee_clip2_000045"
+  ],
+  "side": "right",
+  "operation": "reverse point order; preserve all coordinates and other fields"
+}

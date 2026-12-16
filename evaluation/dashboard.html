@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Blade annotation</title>
+<style>
+body{font:15px system-ui;margin:0;background:#111827;color:#e5e7eb}header,footer{padding:14px 22px;background:#1f2937}h1{font-size:22px;margin:0 0 8px}button,select,input{font:inherit;padding:8px;margin:4px;border-radius:6px;border:1px solid #64748b}button{cursor:pointer}button:disabled{opacity:.5}#canvas{height:68vh;width:100%;display:block;background:#030712;touch-action:none}#message{color:#fbbf24;min-height:24px}label{margin-right:12px}.hint{color:#cbd5e1;font-size:13px}#reason{width:280px}.active{background:#93c5fd}#frameTitle{font-weight:bold}
+</style><header><h1>Blade centreline annotation</h1><div id="frameTitle"></div>
+<p class="hint">Click from the blade’s emergence at the guard towards the tip (at least 4 points). Last point = tip when visible. Use enough points to follow bends. Left/right refers to the blade box’s image half, matching the detector. For ambiguous identity or missing blade extent, mark unobservable and explain.</p>
+<button id="left" onclick="sideChange('left')">1 · Left blade</button><button id="right" onclick="sideChange('right')">2 · Right blade</button>
+<label>Status <select id="status" onchange="editFields()"><option value="annotated">Annotate</option><option value="unobservable">Unobservable / ambiguous</option></select></label>
+<label><input id="tip" type="checkbox" checked onchange="editFields()">Tip visible</label><input id="reason" placeholder="Exclusion reason" oninput="editFields()">
+<button onclick="undo()">Undo point (Z)</button><button onclick="clearPoints()">Clear blade</button><button onclick="resetView()">Reset view</button>
+<div class="hint">Wheel to zoom at cursor · Shift-drag to pan · Drag a point to adjust · 1/2 switch blade · Z undo · N save & next. No automatic predictions are shown.</div></header>
+<svg id="canvas" xmlns="http://www.w3.org/2000/svg"><image id="photo" x="0" y="0"/><g id="marks"></g></svg>
+<footer><div id="message" role="status"></div><button id="prev" onclick="navigate(-1)">Save & previous</button><button id="save" onclick="save()">Save annotations</button><button id="next" onclick="navigate(1)">Save & next (N)</button><span id="progress"></span></footer>
+<script>
+let frames=[],index=0,side='left',blades={},dirty=false,busy=false,view,drag=null;
+const $=id=>document.getElementById(id), svg=$('canvas'), NS='http://www.w3.org/2000/svg';
+const blank=()=>({status:'annotated',tip_visible:true,reason:'',points:[]});
+function message(s){$('message').textContent=s}
+function coordinate(e){let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function resetView(){let f=frames[index];view=[0,0,f.width,f.height];setView()}
+function setView(){svg.setAttribute('viewBox',view.join(' '))}
+function sideChange(s){side=s;fields();draw()}
+function fields(){let b=blades[side];$('status').value=b.status;$('tip').checked=b.tip_visible;$('reason').value=b.reason||'';for(let s of ['left','right'])$(s).classList.toggle('active',s===side)}
+function editFields(){let b=blades[side];b.status=$('status').value;b.tip_visible=$('tip').checked;b.reason=$('reason').value;dirty=true;draw()}
+function draw(){let g=$('marks');g.replaceChildren();for(let s of ['left','right']){let b=blades[s],color=s==='left'?'#38bdf8':'#fb923c';if(b.status!=='annotated')continue;
+let line=document.createElementNS(NS,'polyline');line.setAttribute('points',b.points.map(p=>p.join(',')).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke',color);line.setAttribute('stroke-width',1.5);line.setAttribute('vector-effect','non-scaling-stroke');g.append(line);
+b.points.forEach((p,i)=>{let c=document.createElementNS(NS,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',Math.max(1,view[2]/250));c.setAttribute('fill',color);c.dataset.side=s;c.dataset.index=i;g.append(c);let text=document.createElementNS(NS,'text');text.setAttribute('x',p[0]+view[2]/200);text.setAttribute('y',p[1]-view[2]/200);text.setAttribute('fill',color);text.setAttribute('font-size',view[2]/90);text.style.pointerEvents='none';text.textContent=(i+1)+(i===b.points.length-1&&b.tip_visible?' tip':'');g.append(text)})} }
+async function load(){busy=true;try{let f=frames[index],r=await fetch('/api/annotations/'+f.id);if(!r.ok)throw Error('Failed to load annotation');let saved=await r.json();blades=saved?saved.blades:{left:blank(),right:blank()};$('photo').setAttribute('href','/'+f.image);$('photo').setAttribute('width',f.width);$('photo').setAttribute('height',f.height);resetView();fields();draw();dirty=false;$('frameTitle').textContent=`Frame ${index+1}/${frames.length}: ${f.video}, source frame ${f.source_frame}`;$('progress').textContent=`${frames.filter(f=>f.saved).length}/${frames.length} frames saved`;$('prev').disabled=index===0;$('next').textContent=index===frames.length-1?'Save & finish':'Save & next (N)';message(saved?'Loaded saved annotation.':'Not annotated yet.')}catch(e){message(e.message)}finally{busy=false}}
+async function save(){if(busy)return false;busy=true;try{let r=await fetch('/api/annotations/'+frames[index].id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({blades,manifest_sha256:frames[index].manifest_sha256})});let data=await r.json();if(!r.ok)throw Error(data.error||'Save failed');dirty=false;frames[index].saved=true;$('progress').textContent=`${frames.filter(f=>f.saved).length}/${frames.length} frames saved`;message('Saved to disk.');return true}catch(e){message(e.message);return false}finally{busy=false}}
+async function navigate(delta){if(await save()){if(index+delta>=frames.length){message('All frames visited. Run evaluation/evaluate.py to generate the comparison report.');return}index+=delta;await load()}}
+function undo(){if(busy)return;blades[side].points.pop();dirty=true;draw()}
+function clearPoints(){if(busy)return;if(confirm('Clear points for this blade?')){blades[side].points=[];dirty=true;draw()}}
+svg.addEventListener('wheel',e=>{e.preventDefault();let p=coordinate(e),factor=e.deltaY>0?1.15:1/1.15;if(view[2]*factor<20)return;view=[p.x+(view[0]-p.x)*factor,p.y+(view[1]-p.y)*factor,view[2]*factor,view[3]*factor];setView();draw()},{passive:false});
+svg.addEventListener('pointerdown',e=>{if(busy)return;let p=coordinate(e);svg.setPointerCapture(e.pointerId);if(e.shiftKey){drag={pan:true,x:e.clientX,y:e.clientY,view:[...view]};return}if(e.target.dataset.index!==undefined){sideChange(e.target.dataset.side);drag={index:Number(e.target.dataset.index)};return}let f=frames[index];if(blades[side].status==='annotated'&&p.x>=0&&p.x<=f.width-1&&p.y>=0&&p.y<=f.height-1){blades[side].points.push([p.x,p.y]);dirty=true;draw()}});
+svg.addEventListener('pointermove',e=>{if(!drag)return;if(drag.pan){let scale=svg.getScreenCTM().a;view=[drag.view[0]-(e.clientX-drag.x)/scale,drag.view[1]-(e.clientY-drag.y)/scale,drag.view[2],drag.view[3]];setView();draw()}else{let p=coordinate(e),f=frames[index];blades[side].points[drag.index]=[Math.max(0,Math.min(f.width-1,p.x)),Math.max(0,Math.min(f.height-1,p.y))];dirty=true;draw()}});
+svg.addEventListener('pointerup',()=>drag=null);svg.addEventListener('pointercancel',()=>drag=null);
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+document.addEventListener('keydown',e=>{if(busy||['INPUT','SELECT'].includes(e.target.tagName))return;if(e.key==='1')sideChange('left');if(e.key==='2')sideChange('right');if(e.key.toLowerCase()==='z')undo();if(e.key.toLowerCase()==='n')navigate(1)});
+(async()=>{frames=await(await fetch('/api/frames')).json();let unfinished=frames.findIndex(f=>!f.saved);index=unfinished<0?0:unfinished;await load()})();
+</script></html>
