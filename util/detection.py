@@ -75,6 +75,23 @@ def select_blades(candidates):
     return selected
 
 
+def detect_blade_candidates(detector, source_frame, rgb, *, min_confidence=0.25,
+                            image_size=1280, device="cpu"):
+    """Shared single-frame YOLO/part association used by search and evaluation."""
+    result = detector.predict(
+        source=rgb[..., ::-1].copy(), conf=min_confidence,
+        imgsz=image_size, device=device, verbose=False,
+    )[0]
+    detections = results_to_detections(result, source_frame, rgb.shape, min_confidence)
+    blades = [d for d in detections if d["class_name"] == BLADE]
+    for blade in blades:
+        guard, tip = find_guard_and_tip(blade, detections)
+        blade["guard_bbox_xyxy"] = guard["bbox_xyxy"] if guard is not None else None
+        blade["tip_bbox_xyxy"] = tip["bbox_xyxy"] if tip is not None else None
+        blade["complete"] = guard is not None and tip is not None
+    return blades
+
+
 def search_blades(detector, indexed_rgb_frames, *, max_frames=30, stop_confidence=0.8,
                   min_confidence=0.25, image_size=1280, device="cpu"):
     """Search at most max_frames, stopping when both preferred blades exceed 80%.
@@ -100,18 +117,10 @@ def search_blades(detector, indexed_rgb_frames, *, max_frames=30, stop_confidenc
             stop_reason = "end_of_video"
             break
         source_frame, rgb = item
-        result = detector.predict(
-            source=rgb[..., ::-1].copy(), conf=min_confidence,
-            imgsz=image_size, device=device, verbose=False,
-        )[0]
-        detections = results_to_detections(result, source_frame, rgb.shape, min_confidence)
-        blades = [d for d in detections if d["class_name"] == BLADE]
-        for blade in blades:
-            guard, tip = find_guard_and_tip(blade, detections)
-            blade["guard_bbox_xyxy"] = guard["bbox_xyxy"] if guard is not None else None
-            blade["tip_bbox_xyxy"] = tip["bbox_xyxy"] if tip is not None else None
-            blade["complete"] = guard is not None and tip is not None
-            candidates.append(blade)
+        blades = detect_blade_candidates(
+            detector, source_frame, rgb, min_confidence=min_confidence,
+            image_size=image_size, device=device)
+        candidates.extend(blades)
         selected = select_blades(candidates)
         history.append({
             "source_frame": int(source_frame), "blade_count": len(blades),
