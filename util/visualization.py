@@ -11,6 +11,11 @@ from .traces import visible_trace_segments
 SIDE_COLORS = {"left": "deepskyblue", "right": "orange"}
 
 
+def _hide_image_scale(ax):
+    ax.set_xticks([])
+    ax.set_yticks([])
+
+
 def _plot_source_pixel_line(ax, first, second, color):
     line, = ax.plot([first[0], second[0]], [first[1], second[1]], color=color,
                     linewidth=1, solid_capstyle="round")
@@ -45,7 +50,8 @@ def show_roi(ax, frames, selection, title, zoom=False):
         pad = max(15, 0.1 * max(x2-x1, y2-y1))
         ax.set_xlim(max(0, x1-pad), min(width-1, x2+pad))
         ax.set_ylim(min(height-1, y2+pad), max(0, y1-pad))
-    ax.set(title=title, xlabel="x (pixels)", ylabel="y (pixels)")
+    ax.set_title(title)
+    _hide_image_scale(ax)
 
 
 def plot_search(search, stop_confidence):
@@ -87,14 +93,18 @@ def plot_search(search, stop_confidence):
 
 
 def plot_selections(frames, selected_boxes):
-    fig, axes = plt.subplots(len(selected_boxes), 2, figsize=(16, 5*len(selected_boxes)), squeeze=False)
-    for row, selection in enumerate(selected_boxes):
+    for selection in selected_boxes:
         label = (f"{selection['side'].title()} — source {selection['source_frame']}, "
                  f"confidence {selection['confidence']:.3f}, guard + tip: {selection['complete']}")
-        show_roi(axes[row, 0], frames, selection, label)
-        show_roi(axes[row, 1], frames, selection, f"{selection['side'].title()} box — detail", zoom=True)
-    plt.tight_layout()
-    plt.show()
+        fig, ax = plt.subplots(figsize=(8, 5))
+        show_roi(ax, frames, selection, label)
+        plt.tight_layout()
+        plt.show()
+
+        fig, ax = plt.subplots(figsize=(8, 5))
+        show_roi(ax, frames, selection, f"{selection['side'].title()} box", zoom=True)
+        plt.tight_layout()
+        plt.show()
 
 
 DIAGONAL_BASIS = {"guard_tip": "guard + tip", "nms_response": "strongest NMS response"}
@@ -115,29 +125,31 @@ def plot_blade_sampling(frames, selected_boxes, pca_results):
         x1, y1, x2, y2 = result["crop_xyxy"]
         crop = frames[selection["query_frame"], y1:y2, x1:x2]
 
-        fig, axes = plt.subplots(1, 3, figsize=(16, 4))
-        for ax, key, title in zip(axes, ("gray", "magnitude", "nms"),
-                                  ("Gray ROI", "Sobel magnitude", "After NMS")):
+        for key, title in (("gray", "Gray ROI"),
+                           ("magnitude", "Sobel magnitude"),
+                           ("nms", "After NMS")):
+            fig, ax = plt.subplots(figsize=(5.3, 4))
             ax.imshow(result[key], cmap="gray")
             ax.set_title(f"{name}: {title}")
             ax.axis("off")
-        plt.tight_layout()
-        plt.show()
+            plt.tight_layout()
+            plt.show()
 
         fits = result["fits"]
-        fig, axes = plt.subplots(1, len(fits), figsize=(7*len(fits), 5), squeeze=False)
-        for ax, (diagonal, (line, inliers)) in zip(axes[0], fits.items()):
+        for diagonal, (line, inliers) in fits.items():
+            fig, ax = plt.subplots(figsize=(7, 5))
             ax.imshow(crop)
             ax.scatter(inliers[:, 0], inliers[:, 1], s=6, c="yellow")
             if line is not None:
                 centre, direction = line
                 ends = centre + np.array([-1, 1])[:, None] * np.hypot(*crop.shape[:2]) * direction
                 ax.plot(ends[:, 0], ends[:, 1], color="cyan", linewidth=2)
-            chosen = f" — selected ({basis})" if diagonal == result["diagonal"] else ""
+            chosen = f", selected ({basis})" if diagonal == result["diagonal"] else ""
             ax.set(xlim=(0, crop.shape[1]-1), ylim=(crop.shape[0]-1, 0),
                    title=f"{name}: diagonal {diagonal}, {len(inliers)} inliers{chosen}")
-        plt.tight_layout()
-        plt.show()
+            _hide_image_scale(ax)
+            plt.tight_layout()
+            plt.show()
 
         extent = (x1-0.5, x2-0.5, y2-0.5, y1-0.5)
         radius, weight = result["nms_max_distance"], result["nms_point_weight"]
@@ -147,9 +159,9 @@ def plot_blade_sampling(frames, selected_boxes, pca_results):
         centre, direction = result["fits"][result["diagonal"]][0]
         line_ends = (centre + np.array([x1, y1])
                      + np.array([-1, 1])[:, None] * np.hypot(*crop.shape[:2]) * direction)
-        fig, axes = plt.subplots(1, 2, figsize=(16, 6))
-        for ax, (background, cmap, kind) in zip(axes, (
+        for idx, (background, cmap, kind) in enumerate((
                 (result["fit_nms"], "gray", "NMS edges"), (crop, None, "image"))):
+            fig, ax = plt.subplots(figsize=(8, 6))
             ax.imshow(background, cmap=cmap, interpolation="nearest", extent=extent)
             for sample in samples:
                 ax.add_patch(Circle(sample, radius, facecolor="yellow",
@@ -164,23 +176,24 @@ def plot_blade_sampling(frames, selected_boxes, pca_results):
             ax.scatter(finals[:, 0], finals[:, 1], marker="+", s=50, c="lime",
                        linewidths=1.2, label=f"final point (NMS weight {weight:g})", zorder=5)
             ax.set(xlim=(x1-0.5, x2-0.5), ylim=(y2-0.5, y1-0.5),
-                   title=(f"{name}: NMS blending ({kind}), disc radius {radius:g} px — "
-                          f"diagonal {result['diagonal']} selected ({basis})"),
-                   xlabel="x (pixels)", ylabel="y (pixels)")
-        axes[0].legend(loc="upper right", fontsize=8)
-        plt.tight_layout()
-        plt.show()
+                   title=(f"{name}: NMS blending ({kind}), disc radius {radius:g} px, "
+                          f"diagonal {result['diagonal']}"))
+            _hide_image_scale(ax)
+            #if idx == 0:
+            #    ax.legend(loc="upper right", fontsize=8)
+            plt.tight_layout()
+            plt.show()
 
 
 def plot_queries(frames, selected_boxes, pca_results, query_array, point_group_ids, point_colors):
-    fig, axes = plt.subplots(len(selected_boxes), 3, figsize=(18, 5*len(selected_boxes)), squeeze=False)
     for group_id, selection in enumerate(selected_boxes):
         ids = np.flatnonzero(point_group_ids == group_id)
         xy = query_array[ids, 1:]
         result = pca_results[selection["side"]]
-        for col, ax in enumerate(axes[group_id]):
+        for col in range(3):
+            fig, ax = plt.subplots(figsize=(6, 5))
             show_roi(ax, frames, selection,
-                     f"{selection['side'].title()}: {len(ids)} PCA points — source {selection['source_frame']}",
+                     f"{selection['side'].title()}: {len(ids)} PCA points, frame {selection['source_frame']}",
                      zoom=(col > 0))
             if col == 2:
                 x1, y1, x2, y2 = result["crop_xyxy"]
@@ -190,8 +203,8 @@ def plot_queries(frames, selected_boxes, pca_results, query_array, point_group_i
             ax.scatter(xy[:, 0], xy[:, 1], facecolors="none", edgecolors=point_colors[ids], s=45)
             for point_id, point in zip(ids, xy):
                 ax.annotate(str(point_id), point, xytext=(3, 5), textcoords="offset points", color="yellow", fontsize=9)
-    plt.tight_layout()
-    plt.show()
+            plt.tight_layout()
+            plt.show()
 
 
 def plot_reference_queries(frames, reference_result):
@@ -205,8 +218,8 @@ def plot_reference_queries(frames, reference_result):
                            edgecolor="lime", linewidth=2))
     ax.scatter(points_xy[:, 0], points_xy[:, 1], facecolors="none",
                edgecolors="lime", marker="o", s=45, linewidths=1.5)
-    ax.set(title=f"Reference region and queries — source frame {query_frame}",
-           xlabel="x (pixels)", ylabel="y (pixels)")
+    ax.set_title(f"Reference region and queries, frame {query_frame}")
+    _hide_image_scale(ax)
     plt.tight_layout()
     plt.show()
 
@@ -218,8 +231,7 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
                   draw_inferred=False):
     if not 0 <= inspect_frame < len(frames):
         raise ValueError("INSPECT_FRAME must be inside the loaded video.")
-    fig, axes = plt.subplots(1, 2, figsize=(16, 6))
-    ax = axes[0]
+    fig, ax = plt.subplots(figsize=(8, 6))
     ax.imshow(frames[inspect_frame])
     xy = tracks_xy[inspect_frame]
     trace_tracks_xy = tracks_xy if trace_tracks_xy is None else trace_tracks_xy
@@ -256,6 +268,15 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
             title=(f"Tracking: source frame {source_indices[inspect_frame]}"
                 if trace_requires_visibility else
                 f"Inferred tip traces (visibility ignored): frame {source_indices[inspect_frame]}"))
+    _hide_image_scale(ax)
+    plt.tight_layout()
+    fig.canvas.draw()
+    for line in source_pixel_lines:
+        _match_source_pixel_line_width(ax, line)
+    fig.canvas.draw()
+    plt.show()
+
+    fig_vis, ax_vis = plt.subplots(figsize=(8, 6))
     group_ids = np.unique(point_group_ids)
     if group_names is None:
         group_names = [selection["side"] for selection in selected_boxes]
@@ -268,15 +289,11 @@ def plot_tracking(frames, tracks_xy, visible, point_colors, point_group_ids,
         color = point_colors[np.flatnonzero(mask)[0]]
         max_count = max(max_count, int(mask.sum()))
         name = group_names[group_id]
-        axes[1].plot(source_indices, visible[:, mask].sum(axis=1), color=color, label=name)
-        axes[1].axvline(group_query_frames[group_id], color=color, linestyle=":",
-                        label=f"{name} query")
-    axes[1].axvline(source_indices[inspect_frame], color="red", linestyle="--")
-    axes[1].set(xlabel="Source frame", ylabel="Visible query points", ylim=(0, max_count+1), title="Tracking visibility")
-    axes[1].legend()
+        ax_vis.plot(source_indices, visible[:, mask].sum(axis=1), color=color, label=name)
+        ax_vis.axvline(group_query_frames[group_id], color=color, linestyle=":",
+                       label=f"{name} query")
+    ax_vis.axvline(source_indices[inspect_frame], color="red", linestyle="--")
+    ax_vis.set(xlabel="Source frame", ylabel="Visible query points", ylim=(0, max_count+1), title="Tracking visibility")
+    ax_vis.legend()
     plt.tight_layout()
-    fig.canvas.draw()
-    for line in source_pixel_lines:
-        _match_source_pixel_line_width(ax, line)
-    fig.canvas.draw()
     plt.show()

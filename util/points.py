@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 
-def sobel_nms(gray, ksize=3, blur_sigma=1.0):
+def sobel_nms(gray, ksize=3, blur_sigma=1.0, thresh_ratio=0.05):
     """Return gradient magnitude and non-maximum-suppressed magnitude."""
     gray = gray.astype(np.float32)
     if blur_sigma > 0:
@@ -19,7 +19,7 @@ def sobel_nms(gray, ksize=3, blur_sigma=1.0):
     for bin_id, (dy, dx) in enumerate(((0, 1), (1, 1), (1, 0), (-1, 1))):
         before = padded[1+dy:1+dy+height, 1+dx:1+dx+width]
         after = padded[1-dy:1-dy+height, 1-dx:1-dx+width]
-        keep |= (bins == bin_id) & (magnitude >= before) & (magnitude >= after)
+        keep |= (bins == bin_id) & (magnitude >= before) & (magnitude >= after) & (magnitude > thresh_ratio * magnitude.max())
     return magnitude, np.where(keep, magnitude, 0)
 
 
@@ -31,16 +31,14 @@ def diagonal_seeds(height, width):
     }
 
 
-def fit_diagonals(nms, tol=10.0, thresh_ratio=0.05, n_iter=2, diagonals=None):
+def fit_diagonals(nms, tol=10.0, n_iter=2, diagonals=None):
     """Iteratively fit edge pixels near each ROI diagonal with PCA.
 
     diagonals optionally restricts the fit to some of the diagonals ("\\", "/");
     by default both are fitted.
     """
-    if tol <= 0 or not 0 <= thresh_ratio < 1 or not isinstance(n_iter, int) or n_iter < 1:
-        raise ValueError("Use tol > 0, 0 <= thresh_ratio < 1 and integer n_iter >= 1.")
     height, width = nms.shape
-    ys, xs = np.nonzero(nms > thresh_ratio * nms.max())
+    ys, xs = np.nonzero(nms)
     points = np.column_stack((xs, ys)).astype(np.float64)
     seeds = diagonal_seeds(height, width)
     if diagonals is not None:
@@ -139,7 +137,7 @@ def sample_line(fits, image_shape, side, k=12, sample_length_fraction=0.9,
 
 def blend_line_samples_with_nms(line_points, nms, *, max_distance=5.0,
                                 nms_weight=0.5,
-                                thresh_ratio=0.05, return_means=False):
+                                return_means=False):
     """Blend line samples toward nearby NMS means by nms_weight in [0, 1].
 
     With return_means=True also return the NMS mean of every sample (NaN where
@@ -147,11 +145,9 @@ def blend_line_samples_with_nms(line_points, nms, *, max_distance=5.0,
     """
     if max_distance < 0 or not 0 <= nms_weight <= 1:
         raise ValueError("Require max_distance >= 0 and 0 <= nms_weight <= 1.")
-    if not 0 <= thresh_ratio < 1:
-        raise ValueError("Require 0 <= thresh_ratio < 1.")
 
     line_points = np.asarray(line_points, dtype=np.float32)
-    ys, xs = np.nonzero(nms > thresh_ratio * nms.max())
+    ys, xs = np.nonzero(nms)
     edge_points = np.column_stack((xs, ys)).astype(np.float32)
     blended = line_points.copy()
     means = np.full_like(line_points, np.nan)
@@ -179,7 +175,7 @@ def blade_pca(rgb, selection, *, num_points=12, sample_length_fraction=0.9,
         raise ValueError(f"{selection['side']}: blade ROI must be at least 2 × 2 pixels.")
     crop = rgb[y1:y2, x1:x2]
     gray = cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY)
-    magnitude, nms = sobel_nms(gray, ksize, blur_sigma)
+    magnitude, nms = sobel_nms(gray, ksize, blur_sigma, thresh_ratio)
     fit_nms = nms.copy()
     guard = selection.get("guard_bbox_xyxy")
     if selection["side"] == "left":
@@ -198,10 +194,10 @@ def blade_pca(rgb, selection, *, num_points=12, sample_length_fraction=0.9,
     if guard_tip_centres is not None:
         # Guard and tip define the diagonal: fit only that one.
         diagonal = choose_diagonal(None, fit_nms, crop.shape, guard_tip_centres)
-        fits = fit_diagonals(fit_nms, tol, thresh_ratio, n_iter, diagonals=[diagonal])
+        fits = fit_diagonals(fit_nms, tol, n_iter, diagonals=[diagonal])
         diagonal_basis = "guard_tip"
     else:
-        fits = fit_diagonals(fit_nms, tol, thresh_ratio, n_iter)
+        fits = fit_diagonals(fit_nms, tol, n_iter)
         diagonal = choose_diagonal(fits, fit_nms, crop.shape)
         diagonal_basis = "nms_response"
     try:
@@ -212,7 +208,7 @@ def blade_pca(rgb, selection, *, num_points=12, sample_length_fraction=0.9,
         local_points, local_means = blend_line_samples_with_nms(
             line_points, fit_nms, max_distance=nms_max_distance,
             nms_weight=nms_point_weight,
-            thresh_ratio=thresh_ratio, return_means=True,
+            return_means=True,
         )
     except RuntimeError as error:
         raise RuntimeError(f"{selection['side']} at source frame {selection['source_frame']}: {error}") from error
