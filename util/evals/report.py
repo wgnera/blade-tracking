@@ -1,4 +1,5 @@
 """Generate report and two visualisation plots"""
+import shutil
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -31,6 +32,38 @@ def error_histogram(values, preferred_upper=None):
     return dict(bin_count=10, bin_edges_px=edges.tolist(), frequencies=counts.tolist())
 
 
+def ablation_config(auto):
+    """Pipeline components used by the automatic run, read from its saved settings.
+
+    Missing keys (runs made before the flags existed) fall back to blade_pca's
+    defaults: 2 PCA iterations, NMS on, NMS point blending on.
+    """
+    if not auto:
+        return None
+    pca = auto["settings"]["PCA_SETTINGS"]
+    sampling = auto["settings"]["SAMPLING_SETTINGS"]
+    n_iter = pca.get("n_iter", 2)
+    use_nms = pca.get("use_nms", True)
+    blending = sampling.get("use_nms_averaging", True)
+    return dict(pca_iterations=n_iter, pca_used=n_iter > 0, nms_used=use_nms,
+                nms_point_blending_used=blending,
+                nms_point_weight=sampling.get("nms_point_weight", 0.5) if blending else 0.0)
+
+
+def weight_label(weight):
+    """Folder label for the NMS point weight: 0 -> 0, 1 -> 1, 0.75 -> 75 (percent)."""
+    if weight in (0, 1):
+        return str(int(weight))
+    return f"{100 * weight:g}".replace(".", "_")
+
+
+def run_name(config):
+    if config is None:
+        return "no_automatic"
+    return (f"pca{config['pca_iterations']}_nms{int(config['nms_used'])}"
+            f"_blend{weight_label(config['nms_point_weight'])}")
+
+
 def report():
     manifest = read_json(OUTPUTS / "manifest.json")
     auto_path = OUTPUTS / "automatic.json"
@@ -38,6 +71,7 @@ def report():
     if auto and auto["manifest_sha256"] != sha256(OUTPUTS / "manifest.json"):
         raise ValueError("Automatic predictions use a different manifest")
     predictions = {f["frame_id"]:f for f in auto["frames"]} if auto else {}
+    config = ablation_config(auto)
     rows = []
     for frame in manifest["frames"]:
         path = OUTPUTS / "annotations" / (frame["id"] + ".json")
@@ -69,8 +103,10 @@ def report():
             rows.append(row)
     success = selection_success(rows)
     summaries = {}
-    output = OUTPUTS / "results"
+    output = OUTPUTS / "results" / run_name(config)  # one folder per configuration
     output.mkdir(parents=True, exist_ok=True)
+    if auto:  # keep the predictions that produced these results next to them
+        shutil.copy2(auto_path, output / "automatic.json")
     for metric, title in [("mean_curve_distance_px", "Mean curve distance"), ("tip_position_error_px", "Tip position error")]:
         valid = [r for r in rows if r[metric] is not None]
         values = [r[metric] for r in valid]
@@ -98,7 +134,8 @@ def report():
         fig.savefig(output / (metric.removesuffix("_px") + ".png"), dpi=160)
         plt.close(fig)
     counts = {s:sum(r["status"]==s for r in rows) for s in sorted({r["status"] for r in rows})}
-    write_json(output / "results.json", dict(schema_version=1, status="complete" if not success['pending'] and not any(r["status"].startswith("pending") for r in rows) else "incomplete",
+    write_json(output / "results.json", dict(schema_version=2, ablation=config, run_name=run_name(config),
+        status="complete" if not success['pending'] and not any(r["status"].startswith("pending") for r in rows) else "incomplete",
         manifest_sha256=sha256(OUTPUTS/"manifest.json"),
         automatic_sha256=sha256(auto_path) if auto else None,
         annotation_sha256={p.name:sha256(p) for p in (OUTPUTS/"annotations").glob("*.json")},
